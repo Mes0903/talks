@@ -26,7 +26,11 @@ Notes:
 
 英文譯文
 
-Hello everyone. Today I'd like to talk about virtio-gpu and Mesa. We recently implemented virtio-gpu support in semu, a compact RISC-V virtual machine. Using `glxgears` running inside semu as our example, we'll trace what has to happen behind the scenes before a virtual machine can produce an image.
+Hello everyone. Today I want to talk about virtio-gpu and Mesa.
+
+We recently added virtio-gpu support to semu, a small RISC-V virtual machine.
+
+I will use `glxgears` running in semu as our main example. We will follow what the VM has to do before it can show an image.
 
 ## 02. VM 如何取得圖形能力？
 
@@ -62,17 +66,17 @@ Notes:
 
 英文譯文
 
-Before we get started, let's look at the main ways to provide a vGPU.
+Before we start, let's look at the main ways to provide a vGPU.
 
-This part is based on Rob Clark's XDC 2022 talk, with a few additions of my own. The categories are not perfectly rigorous, but they are enough to build a useful mental model. To save time, I'll use this table to go quickly through four common approaches.
+This part is based on a talk by Rob Clark at XDC 2022. I also added a few points. This is not a strict grouping, but it gives us a useful mental model. I will use this table to cover four common choices.
 
-The first is `device emulation`, where software fully emulates the behavior of a particular GPU. This is most common in emulators for older hardware.
+The first choice is `device emulation`. Software copies the behavior of a specific GPU. This is common in emulators for older hardware.
 
-The second is API or protocol remoting. The guest does not control the physical GPU directly. Instead, it sends a graphics protocol to the host, and the host translates that protocol into work its graphics stack can execute. virtio-gpu belongs to this category.
+The second choice is API or protocol remoting. The guest does not control the physical GPU. It sends a graphics protocol to the host instead. The host turns it into work that its graphics stack can run. virtio-gpu is in this group.
 
-The third is fixed pass-through, where an entire physical GPU is assigned to one VM. The guest loads the native GPU driver and has exclusive use of that GPU. A typical example is GPU pass-through with QEMU/KVM and VFIO.
+The third choice is fixed pass-through. One whole physical GPU is given to one VM. The guest loads the native GPU driver and uses that GPU alone. QEMU/KVM with VFIO GPU pass-through is a common example.
 
-The fourth is mediated pass-through. This is the ideal model: one physical GPU can be shared by multiple guests while delivering performance close to native. It is also much harder to implement because the hardware, firmware, driver, and platform all need to support it. Examples include NVIDIA vGPU and SR-IOV.
+The fourth choice is mediated pass-through. One physical GPU can be shared by several guests, with speed close to native. This is the ideal case, but it is hard to build. It needs support from the hardware, firmware, driver, and platform. NVIDIA vGPU and SR-IOV are two examples.
 
 ## 03. Demo：VM 開機後執行 `glxgears`
 
@@ -100,9 +104,13 @@ Notes:
 
 英文譯文
 
-On the left is the vGPU 2D result, and on the right is the vGPU 3D result. The image is a little small, so it may be hard to spot, but we launch the program by entering the `glxgears` command in the `xterm` at the upper right. In the window at the upper left, you can see three gears spinning. That is today's main character, `glxgears`.
+On the left, the video shows vGPU 2D. On the right, it shows vGPU 3D.
 
-From the user's point of view, the entire interaction happens inside the VM. But this VM does not control the physical GPU directly. The 3D work for the gears crosses the boundary between guest and host, and the finished image must follow a separate path back to semu's VM window.
+The picture is small, so the details may be hard to see. In the `xterm` at the top right, I entered the `glxgears` command to start the program.
+
+At the top left, a new window appears with three spinning gears. This is our main example today, `glxgears`.
+
+To the user, every step happens inside the VM. But the VM does not control the physical GPU. The 3D work crosses from the guest to the host. The final image must then take a different path back to semu's VM window.
 
 ## 04. 這個畫面留下兩個問題
 
@@ -135,13 +143,15 @@ Notes:
 
 英文譯文
 
-To draw a frame of `glxgears`, the system has to turn its OpenGL operations into the pixels for the next frame. Because the guest uses VirGL, this batch of 3D work leaves the guest and is ultimately executed by the host GPU. That gives us two questions to consider.
+To draw one frame of `glxgears`, the system has to turn its OpenGL operations into the pixels for the next frame.
 
-The first question is: which components do the OpenGL operations pass through, and on which side do they become pixels?
+The guest uses VirGL. This 3D work leaves the guest and is done by the host GPU. This gives us two questions.
 
-Once the gear image has been rendered, the system still needs to know which desktop window it belongs to, where that window is located, and which buffer represents the entire desktop.
+First: Which parts do the OpenGL operations pass through, and where do they become pixels?
 
-So the second question is: how does the application's image become part of the desktop and then appear in semu's VM window?
+After the gear image is ready, the system still needs more information. It must know which desktop window owns the image. It must know where that window is. It must also know which buffer holds the whole desktop.
+
+So our second question is: How does the application image become part of the desktop? How does it then appear in semu's VM window?
 
 ## 05. 一個畫面需要 Rendering 與 Display
 
@@ -171,11 +181,13 @@ Display 會接住 rendering 的結果，找出它對應的 X11 Window，並把�
 
 英文譯文
 
-The two questions from the previous slide map directly to two responsibilities: Rendering and Display. Rendering takes the geometry, graphics state, and draw calls provided by the application, executes that drawing work, and writes the result into an application image buffer. For `glxgears`, this buffer holds the pixel data for the next frame of the gear window.
+The two questions match two kinds of work: Rendering and Display.
 
-Display takes the result of Rendering, finds the corresponding X11 Window, and places the visible part of that window at the correct desktop coordinates. The Linux display path then selects the GBM desktop BO that stores the entire desktop, allowing semu to present it in the host-side VM window.
+Rendering takes geometry, graphics state, and draw calls from the application. It runs the drawing work and writes the result into an application image buffer. For `glxgears`, this buffer stores the pixels for the next frame of the gear window.
 
-Rendering therefore produces an application image, while Display produces the desktop the user ultimately sees. Let's follow Display first and identify the objects that the application image passes through on its way to the screen.
+Display takes this image and finds its X11 Window. It places the visible part of the window at the right position on the desktop. The Linux display path then selects the GBM desktop BO that stores the full desktop. semu shows this BO in the VM window on the host.
+
+So Rendering produces an application image. Display produces the desktop that the user sees. We will follow Display first and see which objects carry the application image to the screen.
 
 ## 06. Display：一張 application image 如何成為桌面？
 
@@ -202,7 +214,7 @@ Notes:
 
 英文譯文
 
-Now let's follow X11, Xorg, Linux, and virtio-gpu to see how the output of Rendering becomes the desktop shown in semu's VM window.
+Now let's follow the Display path through X11, Xorg, Linux, and virtio-gpu. We will see how the result of Rendering becomes the desktop in semu's VM window.
 
 ## 07. Display path 全貌
 
@@ -236,15 +248,27 @@ Xorg 會用稱為 Pixmap 的 image object 引用 application image，再將 X11 
 
 英文譯文
 
-This diagram lays out the entire Display path as one execution chain. In the X11 architecture, applications act as X11 clients. Through the X11 protocol, they send requests such as creating a window or updating its contents to another program, and receive input events from it. X11 calls this centralized manager of desktop resources the X server. It stores display resources and handles requests from each client. In this example, Xorg is the X server.
+This diagram shows the whole Display path.
 
-When the guest starts its graphical environment, Xorg first asks Linux for the virtual display output's resolution, display modes, and pixel formats. It then creates an X Screen, which defines the coordinate space and set of formats for the whole desktop, and prepares a GBM desktop BO to store the desktop pixels.
+In X11, applications act as X11 clients. They use the X11 protocol to send requests to another program. A request may create a window or update its contents. The clients also receive input events from that program.
 
-Xorg then uses DRM/KMS to make the virtual display output use this GBM desktop BO. DRM/KMS is the Linux kernel interface for managing display devices and scanout state. In the virtio-gpu protocol, the BO corresponds to a virtio-gpu resource. The Linux `virtio_gpu` driver sends `SET_SCANOUT` to bind the virtual output to that resource, telling semu which desktop texture the host window should display.
+X11 calls this program the X server. It stores display resources and handles requests from every client. Xorg is the X server in this example.
 
-When the user starts `glxgears`, the application connects to Xorg and requests an X11 Window. After Mesa renders the application image, Xorg still needs an X11 object that can reference that image and a mechanism for placing it into the target X11 Window.
+When the guest starts its graphical environment, Xorg first asks Linux for display data. It gets the resolution, display modes, and pixel formats.
 
-Xorg uses an image object called a Pixmap to reference the application image, then hands the X11 Window and Pixmap to Present and glamor. Based on the X11 Window's position and visible region, these components write the corresponding pixels from the Pixmap into the GBM desktop BO. Xorg submits the display update through DRM/KMS, and the Linux `virtio_gpu` DRM driver sends `RESOURCE_FLUSH`, allowing semu to publish the updated desktop.
+Xorg uses this data to create an X Screen. The X Screen defines the desktop coordinates and the formats that can be used. Xorg also prepares a GBM desktop BO to store the desktop pixels.
+
+Next, Xorg uses DRM/KMS to make the virtual display use this GBM desktop BO. DRM/KMS is the Linux kernel interface that manages display devices and scanout state.
+
+In the virtio-gpu protocol, the BO maps to a virtio-gpu resource. The Linux `virtio_gpu` driver sends `SET_SCANOUT` to bind the virtual display output to this resource. This tells semu which desktop texture to show in the host window.
+
+When the user starts `glxgears`, the application connects to Xorg and asks for an X11 Window.
+
+Mesa then renders the application image. Xorg needs an X11 object that can point to this image. It also needs a way to place the image in the target X11 Window.
+
+That image object is called a Pixmap. Xorg passes the X11 Window and the Pixmap to Present and glamor. They use the window position and visible area to copy the right pixels into the GBM desktop BO.
+
+Xorg then sends the display update through DRM/KMS. The Linux `virtio_gpu` driver sends `RESOURCE_FLUSH`. semu can now show the updated desktop.
 
 ## 08. Xorg 如何取得顯示資料並建立 X Screen？
 
@@ -278,15 +302,27 @@ Xorg modesetting driver 會透過 libdrm 發出 DRM ioctls，請 Linux 查詢虛
 
 英文譯文
 
-Before applications can create windows, Xorg must establish a shared desktop coordinate space and determine its width, height, and available pixel formats. X11 calls this collection of display resources an X Screen. An X Screen contains metadata such as the desktop coordinate space, depths, visuals, and Root Window, allowing Xorg and applications to create windows with the same display configuration. Because semu exposes only one virtual display output and Xorg is not configured with multiple X Screens, it creates only X Screen 0. The entire desktop lies within that X Screen's coordinate space.
+Applications need a shared desktop coordinate space before they can create windows. Xorg must know its width, height, and pixel formats. X11 calls this set of display resources an X Screen.
 
-Creating the X Screen involves two kinds of work. Xorg has to build the X Screen, Root Window, and Window tree, then manage the positions, stacking order, and visible regions of X11 Windows according to the X11 protocol. It also has to obtain the virtual display device's dimensions, display modes, and pixel formats from Linux.
+An X Screen stores metadata for the desktop. This includes its coordinate space, depths, visuals, and Root Window. Xorg and the applications use this data to create windows with the same display setup.
 
-Xorg assigns the device-independent work to DIX, or `Device Independent X`, which creates and manages those X Screen and X11 Window objects. Device-specific work goes to DDX, or `Device Dependent X`. In this example, DDX calls the modesetting display driver to probe the Linux display device and collect the information DIX needs to create the X Screen.
+semu provides one virtual display output. Xorg is also set up to create only one X Screen. So it creates X Screen 0, and the whole desktop is inside its coordinate space.
 
-The Xorg modesetting driver issues DRM ioctls through libdrm to query the virtual display device. During device initialization, the `virtio_gpu` driver has already registered the virtual output's state, available display modes, and supported pixel formats with DRM/KMS. When the DRM core receives the ioctl, it can read that information, fill in the result, and return it to Xorg through libdrm.
+Xorg does two kinds of work when it creates this X Screen.
 
-With this information, Xorg can finish configuring the X Screen using the reported resolution, display modes, and pixel formats. Applications that later connect to Xorg can select this X Screen and create X11 Windows within its coordinate space.
+First, it creates the X Screen, the Root Window, and the Window tree. It also follows the X11 protocol rules for window position, stacking order, and visible area.
+
+Second, it gets the display size, display modes, and pixel formats from Linux.
+
+DIX, or `Device Independent X`, handles the first kind of work. It creates and manages the X Screen and X11 Window objects.
+
+DDX, or `Device Dependent X`, handles the display device. In this example, DDX uses the modesetting display driver. This driver checks the Linux display device and gets the data that DIX needs.
+
+The Xorg modesetting driver sends DRM ioctls through libdrm. These ioctls ask Linux about the virtual display device.
+
+During device setup, the `virtio_gpu` driver gives DRM/KMS the output state, display modes, and pixel formats. DRM core reads that data and returns it through libdrm to Xorg.
+
+Xorg now has the resolution, display modes, and pixel formats. It can finish setting up the X Screen. Later, applications can choose this X Screen and create X11 Windows inside it.
 
 ## 09. DRM／KMS 如何建立 desktop scanout？
 
@@ -318,13 +354,21 @@ Xorg 會先請 KMS 建立 framebuffer object。 這個 object 會引用 GBM desk
 
 英文譯文
 
-At this point, Xorg has stored the X Screen's coordinate space, resolution, and pixel format as desktop metadata. To hold the pixels for the entire desktop, it now creates a GBM desktop BO that matches that resolution and pixel format.
+Xorg now has desktop metadata for the X Screen. This metadata includes its coordinate space, resolution, and pixel format.
 
-Xorg uses Mesa's `libgbm` to allocate the GBM desktop BO. GBM provides a common interface for graphics buffer allocation, allowing Xorg to obtain a BO that the DRM driver can manage. Xorg represents the pixel storage of the entire X Screen with a screen Pixmap and makes that Pixmap reference the GBM desktop BO.
+Xorg still needs storage for all desktop pixels. So it creates a GBM desktop BO with the same resolution and pixel format.
 
-Linux must then know which buffer should feed the virtual display output, so the display device can continuously scan out the complete desktop. In DRM, KMS, or Kernel Mode Setting, is the part that configures this display pipeline.
+Xorg asks Mesa's `libgbm` to create this BO. GBM gives programs one common way to create graphics buffers. It gives Xorg a BO that the DRM driver can manage.
 
-Xorg first asks KMS to create a framebuffer object. This object references the GBM desktop BO and records its dimensions, format, and pitch. The primary plane state selects this framebuffer, while the CRTC stores the current display mode and scanout state. The encoder routes the CRTC output to the connector, and the connector represents the virtual display endpoint that userspace can query. Once the state of these objects is connected, KMS can select the GBM desktop BO as the scanout source.
+Xorg uses a screen Pixmap to represent the pixel storage of the whole X Screen. This Pixmap points to the GBM desktop BO.
+
+Linux must also know which buffer should feed the virtual display. The display device can then keep reading the full desktop from that buffer. In DRM, KMS sets up this display pipeline. KMS means Kernel Mode Setting.
+
+Xorg first asks KMS to create a framebuffer object. The framebuffer points to the GBM desktop BO. It also stores the size, format, and pitch.
+
+The primary plane selects this framebuffer. The CRTC stores the display mode and scanout state. The encoder sends the CRTC output to the connector. The connector is the virtual display endpoint that userspace can query.
+
+After KMS connects these object states, it can use the GBM desktop BO as the scanout source.
 
 ## 10. virtio-gpu 如何把 scanout 綁到 semu？
 
@@ -356,13 +400,15 @@ Display 初始化期間，driver 會送出 `SET_SCANOUT` 命令來建立 scanout
 
 英文譯文
 
-After KMS selects the GBM desktop BO, the Linux `virtio_gpu` driver needs to tell semu which virtual output should use which virtio-gpu resource. In the virtio-gpu protocol, the GBM desktop BO corresponds to a `resource_id`, while the virtual display output is identified by a `scanout_id`.
+After KMS selects the GBM desktop BO, the Linux `virtio_gpu` driver has to tell semu which resource each virtual output should use.
 
-During Display initialization, the driver sends `SET_SCANOUT` to establish the binding between the scanout and the virtio-gpu resource. semu stores this mapping so that the designated virtual output continues to use the virtio-gpu resource corresponding to the GBM desktop BO.
+In the virtio-gpu protocol, the desktop BO has a `resource_id`. The virtual output has a `scanout_id`.
 
-After the contents of the GBM desktop BO change, the Linux driver sends `RESOURCE_FLUSH` to identify the rectangular region of the corresponding virtio-gpu resource that should be published. semu follows the earlier scanout binding and makes the host window use the updated desktop host texture.
+During Display setup, the driver sends `SET_SCANOUT`. This command binds the scanout to the virtio-gpu resource. semu saves the mapping. The selected virtual output can then keep using the resource for the GBM desktop BO.
 
-At this point, the display output and desktop storage are ready. Applications can now start creating windows on this desktop.
+Later, the contents of the desktop BO change. The Linux driver then sends `RESOURCE_FLUSH`. This command tells semu which rectangle in the resource has changed. semu uses the scanout mapping from before and shows the updated desktop host texture in the host window.
+
+The display output and desktop storage are now ready. Applications can start creating windows on this desktop.
 
 ## 11. `glxgears` 如何取得 X11 Window？
 
@@ -392,11 +438,15 @@ Notes:
 
 英文譯文
 
-As we just saw, when the user launches `glxgears`, it becomes another X11 client connected to Xorg. It needs a window in the X Screen we created earlier, one that records its position and size. So it sends Xorg a `CreateWindow` request through the X11 protocol.
+Now the user starts `glxgears`. As mentioned earlier, `glxgears` becomes another X11 client connected to Xorg. It needs a window in the X Screen from the earlier slides.
 
-After receiving that request, Xorg creates a server-side X11 Window object. Its XID lets the client and the server refer to the same X11 Window. The object keeps metadata such as its parent, position, size, stacking order, and visible region, then joins the X Screen's Window tree.
+This window will hold metadata such as its position and size. So `glxgears` sends a `CreateWindow` request to Xorg through the X11 protocol.
 
-At this point, Xorg knows where the gear window belongs on the desktop, how large it is, and which part is visible. To update that X11 Window, Xorg still needs the application buffer rendered by Mesa, and it needs a Pixmap that refers to the gear pixels in that buffer.
+Xorg receives the request and creates an X11 Window object on the server side. The object has an XID. The client and server use this XID to refer to the same X11 Window.
+
+The object stores its parent, position, size, stacking order, and visible area. Xorg then adds it to the X Screen's Window tree.
+
+Xorg now has the destination metadata for the gear window. It knows where the window is, how large it is, and which part is visible. To update this X11 Window, Xorg still needs the application buffer rendered by Mesa. It also needs a Pixmap that points to the gear pixels in that buffer.
 
 ## 12. X11 Window、Pixmap 與兩份 pixel storage
 
@@ -430,15 +480,21 @@ X11 Window 與 Pixmap 準備完成後，Present request 便能用 X11 Window XID
 
 英文譯文
 
-So the X11 Window provides the destination metadata for an application image, while the Pixmap refers to the source image that will be placed there.
+The X11 Window gives Xorg the destination metadata for the application image. The Pixmap points to the source image that will go into that destination.
 
-`glxgears` asks Mesa and VirGL to render the gears into an application buffer. Gallium represents that buffer as a `pipe_resource`, and it becomes the OpenGL rendering target. It holds the complete gear image. That is separate storage from the GBM desktop BO that Xorg created through GBM earlier to hold the entire desktop.
+`glxgears` asks Mesa and VirGL to draw the gears into an application buffer. In Gallium, this buffer is a `pipe_resource`. It is also the OpenGL rendering target. It stores the complete gear image.
 
-Mesa then exports the application buffer as a dma-buf file descriptor. Xorg obtains that dma-buf fd through DRI3, the X11 extension that passes graphics buffers between a direct-rendering application and Xorg. Xorg imports the fd into its process and creates a Pixmap that refers to the same application-image storage. `pipe_resource` and Pixmap are objects at different layers, but Mesa and Xorg can use them to refer to the same source image.
+This application buffer and the GBM desktop BO are two separate pieces of storage. The application buffer stores the gear image. The GBM desktop BO stores the whole desktop.
 
-Once the X11 Window and Pixmap are ready, a Present request uses the X11 Window XID to name the destination and the Pixmap XID to name the source. In other words, it says: place this application image in this window. Xorg then uses Present and glamor to write the corresponding region of the Pixmap into the GBM desktop BO referenced by the screen Pixmap, following the X11 Window's position and visible region.
+Mesa exports the application buffer as a dma-buf file descriptor. Xorg gets this file descriptor through DRI3. DRI3 is an X11 extension for passing graphics buffers between a direct-rendering application and Xorg.
 
-At this stage, the application buffer holds the complete gear image, while the separate GBM desktop BO holds the desktop composed from every visible window.
+Xorg imports the file descriptor into its own process. It then creates a Pixmap that points to the same application image. The `pipe_resource` and the Pixmap are objects at different layers. But they point to the same source image from the Mesa and Xorg sides.
+
+Now the X11 Window and Pixmap are ready. A Present request uses the Window XID as the destination and the Pixmap XID as the source. It says: put this application image into this window.
+
+Xorg then uses Present and glamor. They use the window position and visible area to copy the right part of the Pixmap into the GBM desktop BO. The screen Pixmap points to this desktop BO.
+
+At this point, the application buffer stores the full gear image. The separate GBM desktop BO stores the desktop made from all visible windows.
 
 ## 13. Rendering：OpenGL 如何產生 application image？
 
@@ -465,7 +521,9 @@ Notes:
 
 英文譯文
 
-We have now introduced the Display path. It receives an application image and places it at the correct position on the desktop. Let us turn the timeline back to the point where `glxgears` has just started and has not produced its first frame yet. We will see how the application prepares its OpenGL rendering state and render target, then follow Mesa and VirGL as they produce that application image.
+We have finished the short introduction to the Display path. Display takes an application image and places it at the right position on the desktop.
+
+Now let's go back to the moment when `glxgears` has just started, before it draws the first frame. We will see how the application prepares its OpenGL state and its rendering target. Then we will follow Mesa and VirGL as they create the application image.
 
 ## 14. GLX 如何連接 OpenGL 與 X11？
 
@@ -495,11 +553,13 @@ GLX 會將 context 與代表這個 X11 Window 的 drawable 綁到目前的 appli
 
 英文譯文
 
-For an application to produce an image with OpenGL inside an X11 Window, it needs GLX, the interface that connects OpenGL and X11.
+To draw with OpenGL inside an X11 Window, the application needs a link between OpenGL and X11. That link is GLX.
 
-Before `glxgears` issues its first draw call, GLX selects a pixel format that both X11 and OpenGL can use. The application creates an X11 Window with that format, then creates a compatible OpenGL context. The OpenGL context keeps the current API state and object bindings. That X11 Window serves as the GLX drawable, which tells OpenGL where to write its rendered output.
+Before `glxgears` sends its first draw call, GLX selects a pixel format that X11 and OpenGL can both use. The application uses this format to create an X11 Window. It then creates a matching OpenGL context.
 
-GLX binds the context and the drawable representing that X11 Window to the current application thread. Subsequent OpenGL operations can then find their rendering state and write target, produce the first application image, and hand that image to the X11 Display path.
+The OpenGL context stores the current API state and object bindings. The X11 Window is used as a GLX drawable. It tells OpenGL where to write the rendered image.
+
+GLX binds the context and drawable to the current application thread. Later OpenGL operations can now find both the rendering state and the write target. They can create the first application image and pass it to the X11 Display path.
 
 ## 15. GLX 如何找到 Mesa VirGL driver？
 
@@ -531,13 +591,15 @@ Mesa 的 GLX DRI3 backend 會向 Xorg 取得 Linux DRM render node 的 file desc
 
 英文譯文
 
-GLX has now bound the OpenGL context to the drawable that represents the X11 Window. That establishes the state and write target for subsequent Rendering.
+GLX has now bound the OpenGL context to the drawable for the X11 Window. The rendering state and write target are ready.
 
-To turn the OpenGL calls that `glxgears` will issue next into rendering work that the virtual GPU can execute, GLX must find the DRM device associated with this X Screen and load the matching Mesa driver.
+Next, `glxgears` will send OpenGL calls. For these calls to become work for the virtual GPU, GLX must find the DRM device for this X Screen. It then loads the matching Mesa driver.
 
-Mesa's GLX DRI3 backend obtains a file descriptor for the Linux DRM render node from Xorg. That file descriptor identifies the DRM device to which later rendering work will be submitted.
+Mesa's GLX DRI3 backend asks Xorg for a file descriptor for the Linux DRM render node. This file descriptor points to the DRM device that will receive the later rendering work.
 
-The Mesa loader then loads `virtio_gpu_dri.so` for that DRM device. This shared library provides the Mesa VirGL DRI driver and creates the DRI screen, context, and drawable needed later. Once the VirGL driver and rendering context exist, `glxgears` can send its OpenGL draw calls down the Mesa rendering path for the VirGL driver to handle.
+The Mesa loader then loads `virtio_gpu_dri.so` for this DRM device. This shared library provides the Mesa VirGL DRI driver. It creates the DRI screen, context, and drawable used by the next steps.
+
+After the VirGL driver and its rendering context are ready, the OpenGL draw calls from `glxgears` can enter the Mesa rendering path. They then reach the VirGL driver.
 
 ## 16. Mesa 如何把 OpenGL 轉成 VirGL commands？
 
@@ -565,9 +627,9 @@ Notes:
 
 英文譯文
 
-Now let us look at how Mesa processes OpenGL calls. Mesa has to preserve OpenGL API semantics while translating the work into commands that the VirGL protocol can express. Internally, the work passes through the OpenGL frontend, State Tracker, the Gallium contract, and the VirGL driver.
+Now let's see how Mesa handles OpenGL calls. Mesa must keep the meaning of the OpenGL API. It also has to turn the work into commands that VirGL can carry. Inside Mesa, the work passes through four layers: the OpenGL frontend, the State Tracker, the Gallium contract, and the VirGL driver.
 
-Along the way, OpenGL work moves from the API semantics used by the application to commands the host renderer can execute. At the beginning, the application describes what it wants to draw. At the end, the VirGL driver produces a command stream that tells the host renderer which objects to use and which operations to perform.
+At first, the application says what it wants to draw. Each layer turns that work into a lower-level form. At the end, the VirGL driver builds a command stream. This stream tells the host renderer which objects to use and what to do with them.
 
 ## 17. OpenGL frontend：解讀 API 與 context state
 
@@ -597,11 +659,11 @@ Application 若提供 GLSL shader source，Mesa 會先用 GLSL compiler 解析�
 
 英文譯文
 
-When `glxgears` issues OpenGL API calls, the Mesa frontend first finds the OpenGL context through the thread's current binding. It then checks the parameters and current object state according to OpenGL rules, updates the context when necessary, or creates a rendering operation for the next stage.
+When `glxgears` makes an OpenGL call, the Mesa frontend first finds the current OpenGL context for that thread. It checks the arguments and the current object state using the OpenGL rules. It then updates the context or creates rendering work for the next layer.
 
-For example, `glClearColor()` writes the clear color into the context state. A later `glClear()` only says which buffers to clear, so the frontend reads the previously stored clear color and the current framebuffer from the context. A draw call likewise obtains the current vertex data, program, textures, and rendering state.
+For example, `glClearColor()` saves the clear color in the context. Later, `glClear()` only says which buffers to clear. The frontend reads the saved clear color and the current framebuffer from the context. A draw call also reads the current vertex data, shader program, textures, and rendering state.
 
-If the application provides GLSL shader source, Mesa first parses it with the GLSL compiler, then lowers it to NIR, the shared shader intermediate representation.
+If the application provides GLSL shader source code, Mesa parses it with the GLSL compiler. Mesa then turns it into NIR, a shared form for shaders.
 
 ## 18. State Tracker：產生 Gallium state 與 operations
 
@@ -631,11 +693,11 @@ State Tracker 的輸出不再要求 driver 理解整套 OpenGL object model。 D
 
 英文譯文
 
-After the frontend has interpreted the OpenGL semantics, we move into State Tracker. State Tracker has to hand this API-specific state to a shared driver layer. It compares the current state with the state used by the previous draw, finds what needs to be set again, and creates the blend, rasterizer, shader, sampler, and framebuffer state used by Gallium.
+After the frontend reads the OpenGL state, the work moves to the State Tracker. This layer turns OpenGL-specific state into a form shared by Mesa drivers. It compares the current state with the state from the last draw. It then updates only the parts that changed. These parts include blend, rasterizer, shader, sampler, and framebuffer state.
 
-State Tracker maps OpenGL textures, renderbuffers, and buffer objects to Gallium's `pipe_resource`. When the application issues a draw call, State Tracker packages it as `pipe_draw_info`, together with the rendering state and resource references currently needed, and passes it to the lower driver through the Gallium interface.
+The State Tracker maps OpenGL textures, renderbuffers, and buffer objects to Gallium `pipe_resource` objects. When the application makes a draw call, the State Tracker builds a `pipe_draw_info`. It sends this draw information, the needed state, and the resource references to the driver through Gallium.
 
-State Tracker's output no longer requires the driver to understand the entire OpenGL object model. The driver only needs to accept the state, resources, and operations defined by Gallium. That lets the same OpenGL frontend work with iris, radeonsi, or the VirGL driver in this example. When hardware acceleration is unavailable, it can also fall back to software rendering through softpipe or llvmpipe.
+The driver no longer needs to understand the whole OpenGL object model. It only needs to understand Gallium state, resources, and operations. This lets the same OpenGL frontend work with drivers such as iris, radeonsi, and VirGL. If there is no hardware acceleration, Mesa can use softpipe or llvmpipe for software rendering.
 
 ## 19. Gallium 與 VirGL driver：編碼 renderer work
 
@@ -665,11 +727,11 @@ Gallium 在這裡提供了共用語言，VirGL driver 則決定如何把這套�
 
 英文譯文
 
-Once State Tracker has produced Gallium operations, the Gallium contract defines the entrypoints the driver must provide. Here, `pipe_screen` represents device capabilities and resource operations shared across contexts. `pipe_context` represents one rendering context, and `pipe_resource` represents a texture or buffer.
+After the State Tracker creates Gallium operations, the Gallium contract says which entry points a driver must provide. `pipe_screen` holds device features and resource operations shared by all contexts. `pipe_context` represents one rendering context. `pipe_resource` represents one texture or buffer.
 
-Our example uses the VirGL Gallium driver. It creates guest-side objects for Gallium contexts and resources, then encodes state changes, draws, resource references, and flushes into a command buffer. Every context and resource receives an ID that can cross the guest-host boundary.
+This talk uses the VirGL Gallium driver. It creates guest-side objects for Gallium contexts and resources. It then writes state changes, draws, resource references, and flush commands into a command buffer. Each context and resource gets an ID that can cross the guest-host boundary.
 
-Gallium provides the shared language here, while the VirGL driver decides how to turn that language into the virtual GPU protocol. The output of this layer is therefore a stream of renderer work, which Linux and semu will carry to the host next.
+Gallium gives the State Tracker and the driver a common language. The VirGL driver turns that language into the virtual GPU protocol. Its output is a stream of renderer commands. Linux and semu will carry this stream to the host.
 
 ## 20. vGPU 3D：VirGL commands 如何抵達 host GPU？
 
@@ -696,7 +758,7 @@ Mesa 現在能把 OpenGL 轉成 VirGL command stream 了。 接下來讓我們�
 
 英文譯文
 
-Mesa can now turn OpenGL into a VirGL command stream. Next, we will follow those commands through the guest kernel, semu, and virglrenderer to see how they cross the VM boundary and cause the host GPU to write the application image.
+Mesa can now turn OpenGL work into a VirGL command stream. Next, we will follow this stream through the guest kernel, semu, and virglrenderer. We will see how it crosses the VM boundary and reaches the host GPU. The host GPU then writes the application image.
 
 ## 21. 裝置如何先協商 VirGL 能力？
 
@@ -728,13 +790,13 @@ Notes:
 
 英文譯文
 
-Now let's go back to device initialization during VM boot. To enable the 3D path, the guest first negotiates a virtio feature bit to confirm that semu provides the VirGL 3D protocol. It then queries the capsets supported by the host renderer.
+Now let's go back to device setup during VM boot. To enable 3D, the guest and semu first use a virtio feature bit to agree on VirGL 3D. The guest then queries the capsets to learn which 3D features the host renderer supports.
 
-Once negotiation is complete, the Linux `virtio_gpu` driver creates the shared queues that carry virtio-gpu commands between the guest and semu. It uses these queues to query each available capset's ID, version, and size.
+After this check, the Linux `virtio_gpu` driver creates shared queues. The guest and semu use these queues to exchange virtio-gpu commands. The driver first asks for capset metadata: the ID, version, and size of each available capset.
 
-When Mesa later loads the VirGL driver, it asks the Linux `virtio_gpu` driver for the full capset through a DRM ioctl. From that result, Mesa decides which OpenGL versions and features it can expose to the application.
+Later, when Mesa loads the VirGL driver, it uses a DRM ioctl to ask the Linux `virtio_gpu` driver for the full capset. Mesa uses this data to decide which OpenGL versions and features it can offer to the application.
 
-The same probing process retrieves display output information for DRM/KMS to create the virtual output we discussed earlier. One `virtio-gpu` device therefore provides both the VirGL capabilities required for Rendering and the output state required for Display.
+The same device setup also gets display output information. DRM/KMS uses this information to create the virtual display output we saw earlier. One `virtio-gpu` device provides data for both paths. VirGL capabilities are used by Rendering. Output state is used by Display.
 
 ## 22. 跨過 VM boundary 的是什麼？
 
@@ -758,17 +820,17 @@ Notes:
 
 能力協商讓 Mesa 知道 host renderer 支援哪些 operations 與 resource formats。 當 `glxgears` 開始發出 draw calls 時，VirGL driver 會依照這些 capabilities，把 Gallium 交下來的 rendering states、draw calls 與 resource references 編碼成 command stream。 這串 renderer commands 接著會跨過 VM boundary，告訴 host 要更新哪些 states、執行哪些 draws，以及各項 operations 要讀寫哪些 resources
 
-Submission 會在 virtio-gpu request header 中攜帶 context ID，指出這批工作屬於哪個 renderer context。 VirGL command dwords 則會以 resource handles 指出 textures、buffers 與 rendering target。 Host 收到後會找出對應的 renderer objects，再讓實體 GPU 執行工作
+Submission 會在 virtio-gpu request header 中攜帶 context ID，指出這批工作屬於哪個 renderer context。 VirGL command stream 則會以 resource handles 指出 textures、buffers 與 rendering target。 Host 收到後會找出對應的 renderer objects，再讓實體 GPU 執行工作
 
 因此 VirGL 的 3D 路徑不是每一幀都把 guest framebuffer 複製到 host。 Guest 傳送的是「如何畫」以及「要操作哪些 objects」，host GPU 執行後才把結果寫進 application host texture
 
 英文譯文
 
-Capability negotiation tells Mesa which operations and resource formats the host renderer supports. When `glxgears` starts issuing draw calls, the VirGL driver uses those capabilities to encode Gallium's rendering state, draw calls, and resource references into a command stream. These renderer commands cross the VM boundary and tell the host which state to update, which draws to execute, and which resources each operation will read or write.
+The earlier feature check tells Mesa which operations and resource formats the host renderer supports. When `glxgears` starts drawing, the VirGL driver uses that information to build a command stream. It encodes Gallium rendering state, draw calls, and resource references. The command stream then crosses the VM boundary. It tells the host which state to update, which draws to run, and which resources to read or write.
 
-The submission carries a context ID in its virtio-gpu request header, identifying the renderer context that owns this work. Inside the VirGL command stream, resource handles identify the textures, buffers, and rendering target. The host resolves those handles to renderer objects and then asks the physical GPU to execute the work.
+The virtio-gpu request header carries a context ID. This ID tells the host which renderer context owns the work. The VirGL command stream uses resource handles to name the textures, buffers, and rendering target. The host uses these IDs to find the matching renderer objects. It then sends the work to the physical GPU.
 
-So the VirGL 3D path does not copy the guest framebuffer to the host once per frame. The guest sends instructions for how to draw and which objects to use. Only after the host GPU executes those instructions do the resulting pixels appear in the application host texture.
+VirGL does not copy the guest framebuffer to the host for every frame. The guest sends commands that say how to draw and which objects to use. The pixels appear in the application host texture only after the host GPU runs those commands.
 
 ## 23. Command stream 會經過哪些元件？
 
@@ -790,19 +852,19 @@ Notes:
 
 中文原文
 
-VirGL driver 產生 command stream 後，需要一條 transport path 把它送到 host renderer。 Guest Mesa 會先透過 DRM ioctl 把 submission 交給 Linux `virtio_gpu` driver。 Kernel driver 再接著把工作封裝成 virtio-gpu request，放進 controlq
+VirGL driver 產生 command stream 後，還需要一條 transport path 把它送到 host renderer。 Guest Mesa 會先透過 DRM ioctl 把 submission 交給 Linux `virtio_gpu` driver。 Kernel driver 再接著把工作封裝成 virtio-gpu request，放進 controlq
 
 `controlq` 是 virtio-gpu 用來讓 guest driver 與虛擬裝置交換 requests 和 responses 的 virtqueue。 Linux `virtio_gpu` driver 將 `SUBMIT_3D` request 放入 `controlq` 後，semu 會從佇列取出這筆 request，解析其中的 header 與 payload，再把 payload 內的 VirGL command stream 交給 virglrenderer
 
-virglrenderer 管理著 host-side contexts 與 resources，會解碼並驗證 VirGL commands，再呼叫 host OpenGL。 Host graphics driver 與 GPU 會執行這些 calls，最後把 pixels 寫進對應的 host texture。 這就是固定的 Mesa → DRM → virtio-gpu → semu → virglrenderer → host GPU 路徑
+virglrenderer 管理著 host-side contexts 與 resources，其會解碼並驗證 VirGL commands，再呼叫 host OpenGL。 Host graphics driver 與 GPU 會執行這些 calls，最後把 pixels 寫進對應的 host texture。 這讓我們可以把整體的路徑固定下來為：Mesa → DRM → virtio-gpu → semu → virglrenderer → host GPU
 
 英文譯文
 
-Once the VirGL driver has produced a command stream, it needs a transport path to the host renderer. Guest Mesa first submits the work to the Linux `virtio_gpu` driver through a DRM ioctl. The kernel driver then packages that work as a virtio-gpu request and places it on `controlq`.
+After the VirGL driver builds the command stream, it still needs a path to the host renderer. Guest Mesa sends the work to the Linux `virtio_gpu` driver through a DRM ioctl. The kernel driver wraps the work in a virtio-gpu request and puts it on `controlq`.
 
-`controlq` is the virtqueue that virtio-gpu uses to exchange requests and responses between the guest driver and the virtual device. After the Linux `virtio_gpu` driver places a `SUBMIT_3D` request on `controlq`, semu removes the request from the queue, parses its header and payload, and passes the VirGL command stream in that payload to virglrenderer.
+`controlq` is a shared virtqueue. The guest driver and the virtual device use it to exchange requests and responses. The Linux `virtio_gpu` driver puts a `SUBMIT_3D` request on this queue. semu takes the request from the queue and reads its header and payload. The payload contains the VirGL command stream, which semu sends to virglrenderer.
 
-virglrenderer manages the host-side contexts and resources. It decodes and validates the VirGL commands, then issues host OpenGL calls. The host graphics driver and GPU execute those calls and write the pixels into the corresponding host texture. This gives us the fixed path: Mesa, DRM, virtio-gpu, semu, virglrenderer, and finally the host GPU.
+virglrenderer manages the contexts and resources on the host. It reads and checks the VirGL commands, then makes host OpenGL calls. The host graphics driver and GPU run those calls. The GPU writes the pixels into the matching host texture. So the full path is: Mesa, DRM, virtio-gpu, semu, virglrenderer, and the host GPU.
 
 ## 24. Context 與 resource 如何跨層對應？
 
@@ -826,17 +888,19 @@ Notes:
 
 由於 Commands 當中只會攜帶 protocol-visible IDs，因此 guest 與 host 需要先建立穩定的 object 對應。 `glxgears` 行程中的 OpenGL context、State Tracker context 與 Gallium `pipe_context` 是 Mesa 內部 objects。 Loader 開啟 DRM render node 後，Linux `virtio_gpu` driver 還會為這條 DRM file 建立一個 `ctx_id`，用來表示 virtio-gpu protocol 看見的 renderer context
 
-Linux driver 會把 `ctx_id` 送給 semu，semu 再要求 virglrenderer 建立對應的 renderer context。 Gallium `pipe_resource` 也會沿著 Mesa 與 Linux DRM 取得 protocol-visible resource handle，virglrenderer 再把它對應到自己的 host texture 或 buffer。 Host OpenGL object name 由 renderer 內部產生，不需要與 guest ID 相同
+Linux driver 會把 `ctx_id` 送給 semu，semu 再要求 virglrenderer 建立對應的 renderer context。 Gallium `pipe_resource` 也會沿著 Mesa 與 Linux DRM 取得 protocol-visible resource handle，virglrenderer 再把它對應到自己的 host texture 或 buffer
 
-後續 `SUBMIT_3D` header 會攜帶 `ctx_id`，payload 則保存 VirGL command bytes，裡面的 operations 以 renderer resource handles 引用 images 與 buffers。 Display path 的 GBM desktop BO 也會對應到自己的 virtio-gpu resource handle，並與 application color buffer 保持分離
+後續 `SUBMIT_3D` 的 header 會攜帶 `ctx_id`，payload 則保存 VirGL command bytes，裡面的 operations 以 renderer resource handles 引用 images 與 buffers。 Display path 的 GBM desktop BO 也會對應到自己的 virtio-gpu resource handle，並與 application color buffer 保持分離
 
 英文譯文
 
-Because the commands carry only protocol-visible IDs, the guest and host first establish stable object mappings. The OpenGL context, State Tracker context, and Gallium `pipe_context` in the `glxgears` process are internal Mesa objects. After the loader opens the DRM render node, the Linux `virtio_gpu` driver creates a `ctx_id` for that DRM file. This is the renderer context visible to the virtio-gpu protocol.
+The commands carry only IDs that are visible in the protocol. So the guest and host need a fixed way to match their objects.
 
-The Linux driver sends the `ctx_id` to semu, which asks virglrenderer to create the matching context. A Gallium `pipe_resource` likewise receives a protocol-visible handle through Mesa and Linux DRM. virglrenderer maps it to a host texture or buffer. The renderer creates the host OpenGL object name internally, so it need not match the guest ID.
+Inside the `glxgears` process, the OpenGL context, State Tracker context, and Gallium `pipe_context` are Mesa objects. After the loader opens the DRM render node, the Linux `virtio_gpu` driver creates a `ctx_id` for that DRM file. This ID represents the renderer context in the virtio-gpu protocol.
 
-Each later `SUBMIT_3D` header carries the `ctx_id`, while its payload contains VirGL command bytes that refer to images and buffers through resource handles. The GBM desktop BO on the Display path has its own virtio-gpu resource handle, separate from the application color buffer.
+The Linux driver sends the `ctx_id` to semu. semu then asks virglrenderer to create the matching renderer context. A Gallium `pipe_resource` also gets a protocol-visible resource handle through Mesa and Linux DRM. virglrenderer maps this handle to a host texture or buffer.
+
+Each later `SUBMIT_3D` header carries the `ctx_id`. Its payload contains VirGL command bytes. The operations inside use resource handles to refer to images and buffers. The GBM desktop BO on the Display path has its own virtio-gpu resource handle. It remains separate from the application color buffer.
 
 ## 25. `glXSwapBuffers()` 啟動兩條後續路徑
 
@@ -862,19 +926,21 @@ Context 與 resources 建立後，VirGL driver 會把 Gallium state changes、dr
 
 Application 完成一幀並呼叫 `glXSwapBuffers()` 後，DRI loader 會先執行 `flush_drawable()`，把尚未提交的 VirGL command buffer 交給 `EXECBUFFER`。 這一步只把 Rendering submission 送進後續路徑，host GPU 可以繼續非同步執行
 
-`flush_drawable()` 回傳後，loader 隨即呼叫 `xcb_present_pixmap()`，用 X11 Window XID 與 Pixmap XID 告訴 Xorg 新的視窗內容。 本例將 Present wait fence 設為 `None`，idle fence 則用來回報 X server 何時不再使用該 Pixmap
+`flush_drawable()` 回傳後，loader 隨即會呼叫 `xcb_present_pixmap()`，用 X11 Window XID 與 Pixmap XID 告訴 Xorg 新的視窗內容。 本例將 Present wait fence 設為 `None`，idle fence 則用來回報 X server 何時不再使用該 Pixmap
 
-兩條路徑從此同時向前推進：橘色 Rendering branch 會穿過 DRM 與 virtio-gpu，藍色 Present branch 則由 Xorg 接手
+至此，兩條路徑會同時向前推進：橘色的 Rendering branch 會穿過 DRM 與 virtio-gpu，藍色的 Present branch 則由 Xorg 接手
 
 英文譯文
 
-Once the context and resources exist, the VirGL driver encodes Gallium state changes, draw commands, and resource handles into a command buffer. Mesa can accumulate these commands until the drawable is ready to be handed to Xorg, then package them as a submission.
+After the context and resources are ready, the VirGL driver starts building a command buffer. It writes Gallium state changes, draw commands, and resource handles into this buffer. Mesa can collect these commands for a while. When it is time to hand the drawable to Xorg, Mesa groups them into one submission.
 
-After the application finishes a frame and calls `glXSwapBuffers()`, the DRI loader first runs `flush_drawable()`. This sends any outstanding VirGL command buffer through `EXECBUFFER`. At this point, only the Rendering submission has entered the downstream path, and the host GPU can continue executing it asynchronously.
+After the application finishes a frame and calls `glXSwapBuffers()`, the DRI loader first runs `flush_drawable()`. This sends any VirGL commands still waiting in Mesa through the `EXECBUFFER` ioctl. This starts the Rendering submission. The host GPU can then continue the work in the background.
 
-As soon as `flush_drawable()` returns, the loader calls `xcb_present_pixmap()`. It supplies the X11 Window XID and Pixmap XID to tell Xorg where the new window contents belong. In this example, the Present wait fence is `None`, while the idle fence reports when the X server has finished using that Pixmap.
+After `flush_drawable()` returns, the loader calls `xcb_present_pixmap()`. It sends an X11 Window XID and a Pixmap XID to Xorg. These IDs tell Xorg that the Window has new content.
 
-From here, both paths move forward at the same time. The orange Rendering branch travels through DRM and virtio-gpu, while Xorg takes over the blue Present branch.
+In our example, the Present wait fence is set to `None`. The idle fence later tells the application when the X server has stopped using the Pixmap.
+
+At this point, both paths move forward. The orange Rendering path goes through DRM and virtio-gpu. Xorg handles the blue Present path.
 
 ## 26. DRM ioctl 如何把 submission 放進 controlq？
 
@@ -900,19 +966,21 @@ Mesa 準備好 submission 後，需要跨越 userspace 與 kernel 的邊界。 �
 
 這筆 submission 會先由 Linux kernel 處理，再交給 host renderer，因此兩邊都需要知道它會使用哪些 resources。 Command stream 內的 renderer resource handles 會讓 virglrenderer 找到每個 VirGL operation 要操作的 textures 與 buffers。 Linux kernel 這一側則由 DRM 的 GEM layer 管理 buffer objects。 `EXECBUFFER` 外層會帶上一份 GEM BO handle list，讓 kernel 找到這筆工作使用的 guest buffers
 
-DRM core 會把 request 分派給 Linux `virtio_gpu` driver。 Driver 從這條 DRM file 的 private state 取得 `ctx_id`，檢查並鎖定 BO handles，處理 submission dependencies，再把 `ctx_id` 與 command bytes 包進 `VIRTIO_GPU_CMD_SUBMIT_3D`
+DRM core 會把 request 分派給 Linux `virtio_gpu` driver。 Driver 會從這條 DRM file 的 private state 取得 `ctx_id`，檢查並鎖定 BO handles，處理 submission dependencies，再把 `ctx_id` 與 command bytes 包進 `VIRTIO_GPU_CMD_SUBMIT_3D`
 
-Linux driver 將 request descriptors 放進 controlq 並通知 semu。 到這個階段，OpenGL work 已從 Mesa 的 userspace objects 變成 virtio-gpu protocol request，VM boundary 另一端可以開始處理同一筆 submission
+最後，Linux driver 會將 request descriptors 放進 controlq 並通知 semu。 到這個階段時，OpenGL work 就已經從 Mesa 的 userspace objects 變成 virtio-gpu protocol request 了，因此 VM boundary 另一端可以開始處理同一筆 submission 了
 
 英文譯文
 
-Once Mesa has prepared a submission, it crosses from userspace into the kernel by issuing an `EXECBUFFER` ioctl on the DRM render node. The ioctl carries the command buffer, GEM BO handles, and synchronization arguments.
+Once Mesa has prepared a submission, it must cross from userspace into the kernel. Mesa calls the `EXECBUFFER` ioctl on the DRM render node. It passes the command buffer, GEM BO handles, and synchronization arguments.
 
-The Linux kernel handles this submission first, and the host renderer handles it later, so both sides need resource identities. Handles inside the command stream let virglrenderer find each VirGL operation's textures and buffers. On the Linux side, DRM's GEM layer manages the buffer objects, and `EXECBUFFER` carries a GEM BO handle list so the kernel can find the guest buffers.
+The Linux kernel handles this submission first. The host renderer handles it later. Both sides must know which resources the submission uses.
 
-DRM core dispatches the request to the Linux `virtio_gpu` driver. The driver reads the DRM file's `ctx_id`, validates and locks the BO handles, handles submission dependencies, and packages the `ctx_id` and command bytes into `VIRTIO_GPU_CMD_SUBMIT_3D`.
+Inside the command stream, renderer resource handles tell virglrenderer which textures and buffers each VirGL operation will use. On the Linux side, DRM's GEM layer manages buffer objects. `EXECBUFFER` also carries a list of GEM BO handles. This list lets the kernel find the guest buffers used by the submission.
 
-The Linux driver then places the request descriptors on `controlq` and notifies semu. The OpenGL work has now become a virtio-gpu protocol request, ready for the other side of the VM boundary to process.
+DRM core sends the request to the Linux `virtio_gpu` driver. The driver gets the `ctx_id` from the private state of this DRM file. It checks and locks the BO handles, handles submission dependencies, and packs the `ctx_id` and command bytes into `VIRTIO_GPU_CMD_SUBMIT_3D`.
+
+Finally, the Linux driver puts the request descriptors into `controlq` and notifies semu. At this point, the OpenGL work has become a virtio-gpu protocol request. semu can now process the same submission on the other side of the VM boundary.
 
 ## 27. semu 與 virglrenderer 如何執行這批工作？
 
@@ -938,15 +1006,21 @@ semu 從 controlq 取出 `SUBMIT_3D` request 後，會複製 command payload，�
 
 virglrenderer 會依 `ctx_id` 找到 renderer context，解碼並驗證 command stream，再用 command 中的 resource handles 找出 host textures 與 buffers。 每項 rendering state 與 draw 會轉成 host OpenGL calls，交給實體 GPU driver 與 GPU 執行
 
-GPU 執行完成時，齒輪 pixels 會位於 application resource 對應的 host texture。 這回答了第一個問題：guest 發出 OpenGL work，但 3D pixels 是由 host GPU 產生，結果保存在 host renderer 管理的 application image 中
+GPU 執行完成時，齒輪 pixels 會位於 application resource 對應的 host texture
+
+現在回到第一個問題，問題的敘述是：「OpenGL operations 經過哪些元件，又在哪一端變成 pixels？」現在我們知道答案了，這批 work 會依序經過 Mesa、Linux `virtio_gpu` driver、semu 與 virglrenderer，最後由 host GPU 產生 3D pixels。 結果會保存在 host renderer 管理的 application image 中
 
 英文譯文
 
-When semu removes a `SUBMIT_3D` request from `controlq`, it copies the command payload and places it on the request queue used by the renderer owner thread. semu then calls `virgl_renderer_submit_cmd()` with the command bytes and `ctx_id`, handing the protocol request to virglrenderer.
+When semu takes a `SUBMIT_3D` request from `controlq`, it copies the command payload. It puts the payload into the request queue used by the thread that owns the renderer. semu then calls `virgl_renderer_submit_cmd()` with the command bytes and the `ctx_id`. This passes the protocol request to virglrenderer.
 
-virglrenderer uses the `ctx_id` to find the renderer context. It decodes and validates the command stream, then resolves the resource handles to host textures and buffers. Each rendering state change and draw becomes a set of host OpenGL calls for the physical GPU driver and GPU to execute.
+virglrenderer uses the `ctx_id` to find the renderer context. It decodes and checks the command stream. It then uses the resource handles to find the host textures and buffers. Each rendering state change and draw becomes a set of host OpenGL calls. The physical GPU driver and GPU execute these calls.
 
-When the GPU finishes, the gear pixels are in the host texture associated with the application resource. That answers our first question. The guest issues the OpenGL work, but the host GPU produces the 3D pixels, and the resulting application image remains under the host renderer's management.
+When the GPU finishes, the gear pixels are in the host texture mapped to the application resource.
+
+Now we can return to the first question: Which parts do the OpenGL operations pass through, and where do they become pixels?
+
+The work passes through Mesa, the Linux `virtio_gpu` driver, semu, and virglrenderer. The host GPU creates the 3D pixels. The resulting application image stays under the host renderer's management.
 
 ## 28. virtio-gpu fence 如何回報 Rendering completion？
 
@@ -968,19 +1042,27 @@ Notes:
 
 中文原文
 
-Host GPU 接受 submission 後會繼續非同步執行。 Linux kernel 以 `dma_fence` 表示一筆 GPU work 的完成狀態。 Guest-side resource synchronization 需要知道這批 Rendering work 何時完成，因此 Linux driver 會為 submission 配置 guest fence ID，semu 再把它映射到 renderer 使用的 local fence ID
+Host GPU 接受 submission 後會繼續非同步地執行。 Linux kernel 以 `dma_fence` 表示一筆 GPU work 的完成狀態。 由於 Guest-side resource synchronization 需要知道這批 Rendering work 何時完成，因此 Linux driver 會為 submission 配置 guest fence ID，semu 再把它映射到 renderer 使用的 local fence ID
 
 Host 工作完成後，virglrenderer callback 會把 local fence ID 交還 semu。 semu 還原 guest fence ID，並透過 controlq response 通知 Linux driver。 Kernel 接著 signal 對應的 `dma_fence`，讓依賴這筆 Rendering submission 的 guest work 可以繼續
 
-這條 virtio-gpu fence 路徑回報 application resource 的 Rendering completion。 Present idle fence 則表示 X server 何時不再使用 Pixmap，兩者負責不同階段的同步。 此時前一頁送出的 Present request 早已抵達 Xorg，現在回到藍色 Display branch
+這條 virtio-gpu fence 路徑會通知 guest：先前提交、用來更新 application image 的 VirGL commands 已經執行完成。 Present idle fence 追蹤的是另一個事件。 當 X server 不再使用該 Pixmap 時，Xorg 會觸發 idle fence，讓 application 知道這個 buffer 可以再次使用
+
+用來產生 application image 的第一筆 Rendering submission 到此完成。 接下來讓我們回到 `glXSwapBuffers()` 同時送往 Xorg 的 Present request，追蹤 Xorg 如何將這張 application image 放進桌面
 
 英文譯文
 
-After the host GPU accepts a submission, it continues executing asynchronously. The Linux kernel represents the completion state of GPU work with a `dma_fence`. Guest-side resource synchronization needs to know when this Rendering work has finished, so the Linux driver assigns the submission a guest fence ID. semu maps that ID to a local fence ID used by the renderer.
+The host GPU accepts the submission and keeps running it in the background. The Linux kernel uses a `dma_fence` to track when a piece of GPU work is complete.
 
-When the host work completes, a virglrenderer callback returns the local fence ID to semu. semu restores the guest fence ID and notifies the Linux driver through a `controlq` response. The kernel then signals the corresponding `dma_fence`, allowing guest work that depends on this Rendering submission to continue.
+The guest must know when this Rendering work is done so it can keep its resources in sync. The Linux driver gives the submission a guest fence ID. semu maps it to a local fence ID used by the renderer.
 
-This virtio-gpu fence path reports Rendering completion for the application resource. The Present idle fence serves a different purpose: it reports when the X server has stopped using the Pixmap. By this point, the Present request from the previous slide has already reached Xorg, so we can return to the blue Display branch.
+When the host work finishes, a virglrenderer callback passes the local fence ID back to semu. semu looks up the guest fence ID and sends it to the Linux driver in a `controlq` response. The kernel then signals the matching `dma_fence`. Guest work that depends on this Rendering submission can now continue.
+
+This virtio-gpu fence tells the guest that the VirGL commands used to update the application image are complete.
+
+The Present idle fence tracks a different event. Xorg signals it when the X server stops using the Pixmap. The application then knows that it can use the buffer again.
+
+The first Rendering submission, which creates the application image, is now complete. Next, we return to the Present request that `glXSwapBuffers()` also sent to Xorg. We will follow how Xorg places this image on the desktop.
 
 ## 29. `glXSwapBuffers()` 如何把 application image 交給桌面？
 
@@ -1002,19 +1084,29 @@ Notes:
 
 中文原文
 
-橘色 branch 會在 host 完成後回報 virtio-gpu fence。 與此同時，`glXSwapBuffers()` 先前送出的 Present request 已帶著 X11 Window XID 與 Pixmap XID 抵達 Xorg，讓 Present extension 能把 application image 對到桌面上的 `glxgears` X11 Window
+第一筆 Rendering submission 已經完成，現在讓我們回到 `glXSwapBuffers()` 同時送出的 Present request。 這筆 request 會帶著 X11 Window XID 與 Pixmap XID 抵達 Xorg，讓 Present extension 能把 application image 對到桌面上的 `glxgears` X11 Window
 
 本例的 `glxgears` 是桌面中的一般 X11 Window，無法直接把 application buffer 設成整個螢幕的 scanout。 Xorg Present 因此選擇 copy path。 Xorg 行程中的 glamor 會使用自己的 Mesa／VirGL context，發出第二筆 Rendering submission，把 application Pixmap 的可見區域寫入 screen Pixmap 引用的 GBM desktop BO
 
 這筆 copy submission 以 GBM desktop BO 對應的 VirGL resource 為 rendering target，而 GBM desktop BO 會繼續作為 scanout storage。 Application image 與 desktop image 透過 Present copy 交接，後續的 `RESOURCE_FLUSH` 再沿用 `SET_SCANOUT` 綁定，把 desktop host texture 發布到 host 視窗
 
+現在回到第二個問題，問題的敘述是：「application 的影像如何成為桌面的一部分，再出現在 semu 的 VM 視窗裡？」現在我們知道答案了，Xorg 會透過 Present 與 glamor 將 application image 的可見區域寫進 GBM desktop BO，Linux `virtio_gpu` driver 再送出 `RESOURCE_FLUSH`，讓 semu 把更新後的 desktop host texture 發布到 VM 視窗
+
 英文譯文
 
-The orange branch reports its virtio-gpu fence after the host completes the work. At the same time, the Present request previously sent by `glXSwapBuffers()` has already reached Xorg with an X11 Window XID and a Pixmap XID. This lets the Present extension associate the application image with the `glxgears` X11 Window on the desktop.
+The first Rendering submission is complete. Now we can return to the Present request that `glXSwapBuffers()` also sent.
 
-In this example, `glxgears` is an ordinary X11 Window within the desktop, so its application buffer cannot become the scanout for the entire screen. Xorg Present therefore chooses the copy path. glamor, running inside the Xorg process, uses its own Mesa/VirGL context to issue a second Rendering submission. That submission copies the visible region of the application Pixmap into the GBM desktop BO referenced by the screen Pixmap.
+This request reaches Xorg with an X11 Window XID and a Pixmap XID. The Present extension uses these IDs to match the application image with the `glxgears` X11 Window on the desktop.
 
-The VirGL resource associated with the GBM desktop BO is the rendering target for this copy, and the GBM desktop BO remains the scanout storage. The Present copy hands the image from the application to the desktop. A later `RESOURCE_FLUSH` then uses the existing `SET_SCANOUT` binding to publish the desktop host texture to the host window.
+In our example, `glxgears` is a normal X11 Window inside the desktop. Its application buffer cannot be used as the scanout buffer for the whole screen. Xorg Present therefore uses the copy path.
+
+glamor runs inside Xorg and uses its own Mesa and VirGL context. It sends a second Rendering submission. This submission copies the visible part of the application Pixmap into the GBM desktop BO used by the screen Pixmap.
+
+The VirGL resource for this GBM desktop BO is the rendering target for the copy. The GBM desktop BO remains the scanout storage. The Present copy transfers the application image into the desktop image. Later, `RESOURCE_FLUSH` uses the existing `SET_SCANOUT` binding to publish the desktop host texture to the host window.
+
+Now we can return to the second question: How does the application image become part of the desktop? How does it then appear in semu's VM window?
+
+Xorg uses Present and glamor to copy the visible part of the application image into the GBM desktop BO. The Linux `virtio_gpu` driver then sends `RESOURCE_FLUSH`. semu uses it to publish the updated desktop host texture to the VM window.
 
 ## 30. 一個裝置、兩項責任、一條影像交付鏈
 
@@ -1036,23 +1128,37 @@ Notes:
 
 中文原文
 
-最後把整條路徑放回同一張圖。 紅色線條是裝置初始化。 semu 公布 `VIRTIO_GPU_F_VIRGL`，Linux 完成 feature negotiation、queues 與 `DRIVER_OK`，再取得 capset metadata 與 display info。 這些資料分別供 Rendering 選擇 3D capabilities，也供 Display 建立虛擬輸出
+最後把整條路徑放回同一張圖。 紅色線條表示裝置初始化，起點是 semu 公布 `VIRTIO_GPU_F_VIRGL`。 Linux 接著完成 feature negotiation、建立 queues、設定 `DRIVER_OK`，並取得 capset metadata 與 display info。 Rendering 會根據 capset 決定可用的 3D capabilities，Display 則用 display info 建立虛擬輸出
 
-藍色線條是 Display。 Xorg 經 DRM／KMS 建立 GBM desktop BO，這份 BO 在 virtio-gpu protocol 中會對應到一個 virtio-gpu resource。 `SET_SCANOUT` 讓 semu 保存 `scanout_id → resource_id`，每次 GBM desktop BO 的內容更新後，`RESOURCE_FLUSH` 會沿用這組綁定，把 desktop host texture 發布到 semu host window
+藍色線條表示 Display path，起點是 Xorg 透過 DRM／KMS 建立 GBM desktop BO。 這份 BO 在 virtio-gpu protocol 中會對應到一個 virtio-gpu resource。 接著，`SET_SCANOUT` 讓 semu 保存 `scanout_id → resource_id`。 每次 GBM desktop BO 的內容更新後，`RESOURCE_FLUSH` 會沿用這組綁定，把 desktop host texture 發布到 semu host window
 
-橘色線條是 Rendering。 OpenGL work 經 Mesa frontend、State Tracker、Gallium 與 VirGL，接著穿過 `EXECBUFFER`、`SUBMIT_3D`、semu 與 virglrenderer，由 host GPU 寫進 application host texture。 灰色線條是 virtio-gpu fence completion，它沿著反方向回到 Linux，表示 application resource 的 Rendering submission 已完成
+橘色線條表示 Rendering path，起點是 `glxgears` 發出 OpenGL work。 這批工作先依序經過 Mesa frontend、State Tracker、Gallium 與 VirGL，再由 `EXECBUFFER` 進入 Linux，並透過 `SUBMIT_3D` 送到 semu 與 virglrenderer。 Host GPU 最後將結果寫進 application host texture
 
-`glXSwapBuffers()` 讓兩項責任在同一幀會合。 它先 flush application Rendering，再送出 Present request。 Xorg／glamor 用另一筆 Mesa／VirGL submission，把 application Pixmap 的可見區域寫進 GBM desktop BO，最後由 `RESOURCE_FLUSH` 發布到 host 視窗。 因此 VM 裡看似普通的一個齒輪視窗，是 Mesa、Xorg、DRM、virtio-gpu、semu、virglrenderer 與 host GPU 共同完成的結果
+青色虛線表示 virtio-gpu fence completion。 Host work 完成後，completion 會沿著這條虛線回到 Linux，通知 guest 先前提交、用來更新 application image 的 VirGL commands 已經執行完成
+
+`glXSwapBuffers()` 將 Rendering 與 Display 兩條路徑接在一起了。 它先提交了用來產生 application image 的 Rendering work，再送出 Present request
+
+Xorg／glamor 接著會用另一筆 Mesa／VirGL submission，把 application Pixmap 的可見區域寫進 GBM desktop BO，最後由 `RESOURCE_FLUSH` 發布到 host 視窗
+
+到這邊我們就把所有的流程都看完了，在 VM 裡看似普通的一個齒輪視窗，是 Mesa、Xorg、DRM、virtio-gpu、semu、virglrenderer 與 host GPU 共同完成的結果
 
 英文譯文
 
-Finally, let's put the entire path back into one diagram. The red lines show device initialization. semu advertises `VIRTIO_GPU_F_VIRGL`. Linux negotiates the feature, creates the queues, sets `DRIVER_OK`, and retrieves the capset metadata and display information. Rendering uses this data to select 3D capabilities, while Display uses it to create the virtual output.
+Finally, let's put the whole path back into one diagram.
 
-The blue lines show Display. Xorg creates the GBM desktop BO through DRM/KMS, and the BO maps to a virtio-gpu resource. `SET_SCANOUT` tells semu to save the `scanout_id → resource_id` mapping. When the BO changes, `RESOURCE_FLUSH` uses that mapping to publish the desktop host texture to the semu host window.
+The red lines show device initialization. They start when semu announces support for `VIRTIO_GPU_F_VIRGL`. Linux then finishes feature negotiation, creates the queues, sets `DRIVER_OK`, and gets the capset metadata and display information. Rendering uses the capset to learn which 3D capabilities are available. Display uses the display information to create the virtual output.
 
-The orange lines show Rendering. OpenGL work passes through the Mesa frontend, State Tracker, Gallium, and VirGL, then through `EXECBUFFER`, `SUBMIT_3D`, semu, and virglrenderer. The host GPU writes the result into the application host texture. The gray fence-completion line travels back to Linux to report that this Rendering submission has finished.
+The blue lines show the Display path. They start when Xorg creates the GBM desktop BO through DRM/KMS. This BO has a matching virtio-gpu resource. `SET_SCANOUT` tells semu to save the `scanout_id → resource_id` mapping. Each time the GBM desktop BO changes, `RESOURCE_FLUSH` uses this mapping. It publishes the desktop host texture to the semu host window.
 
-`glXSwapBuffers()` brings the two responsibilities together for one frame. It first flushes the application's Rendering work, then sends the Present request. Xorg and glamor issue another Mesa/VirGL submission to copy the visible part of the application Pixmap into the GBM desktop BO. `RESOURCE_FLUSH` then publishes the desktop to the host window. That ordinary-looking gear window is the combined result of Mesa, Xorg, DRM, virtio-gpu, semu, virglrenderer, and the host GPU.
+The orange lines show the Rendering path. They start when `glxgears` sends OpenGL work. This work passes through the Mesa frontend, State Tracker, Gallium, and VirGL. `EXECBUFFER` sends it into Linux. `SUBMIT_3D` then sends it to semu and virglrenderer. The host GPU writes the result into the application host texture.
+
+The teal dashed line shows virtio-gpu fence completion. When the host work is done, a completion signal travels back to Linux along this line. It tells the guest that the VirGL commands used to update the application image are complete.
+
+`glXSwapBuffers()` connects the Rendering and Display paths. It first submits the Rendering work that creates the application image. It then sends the Present request.
+
+Xorg and glamor send one more Mesa and VirGL submission. This submission copies the visible part of the application Pixmap into the GBM desktop BO. Finally, `RESOURCE_FLUSH` publishes the desktop to the host window.
+
+This completes the full flow. A simple gear window inside the VM needs many parts to work together. These parts are Mesa, Xorg, DRM, virtio-gpu, semu, virglrenderer, and the host GPU.
 
 ## 31. Questions?
 
@@ -1080,4 +1186,4 @@ Notes:
 
 英文譯文
 
-That's everything I wanted to share today. Thank you, and I'm happy to take any questions.
+That is all for today. Thank you. I am happy to take your questions.
