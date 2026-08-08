@@ -58,11 +58,11 @@ Notes:
 
 第一種是 `device emulation`，也就是用軟體完整模擬某顆 GPU 的行為。 這比較常出現在舊硬體的模擬器
 
-第二種是 API / protocol remoting。 Guest 不直接控制實體 GPU，而是將某種 graphics protocol 送到 host，host 再把它轉成 host graphics stack 能執行的工作。 virtio-gpu 就屬於這一類
+第二種是 API / protocol remoting。 Guest 不直接控制實體 GPU，而是將某種 graphics protocol 送到 host，host 再把它轉成 host graphics stack 能執行的工作。 virtio-gpu 3D 的 VirGL 與 Venus 路徑就屬於這一類
 
 第三種是 fixed pass-through，也就是把整張實體 GPU 指派給某一台 VM。 Guest 會載入原生 GPU driver，並且獨佔那張 GPU。 典型例子是 QEMU/KVM VFIO GPU passthrough
 
-第四種是 mediated pass-through。 這是最理想的方法，一張實體 GPU 可以切給多個 guest 使用，並得到接近 native 的效能。 但實作比較困難，且需要硬體、firmware、driver 與平台一起支援，例子包括 NVIDIA vGPU 與 SR-IOV
+第四種是 mediated 或 hardware-partitioned sharing。 一張實體 GPU 可以用軟體仲介或硬體切分的方式提供給多個 guests，並以接近 native 的效能執行。 這類方法需要硬體、firmware、driver 與平台配合，例子包括 NVIDIA vGPU 與使用 SR-IOV 的 GPU virtualization
 
 英文譯文
 
@@ -72,11 +72,11 @@ This part is based on a talk by Rob Clark at XDC 2022. I also added a few points
 
 The first choice is `device emulation`. Software copies the behavior of a specific GPU. This is common in emulators for older hardware.
 
-The second choice is API or protocol remoting. The guest does not control the physical GPU. It sends a graphics protocol to the host instead. The host turns it into work that its graphics stack can run. virtio-gpu is in this group.
+The second choice is API or protocol remoting. The guest does not control the physical GPU. It sends a graphics protocol to the host instead. The host turns it into work that its graphics stack can run. VirGL and Venus are virtio-gpu 3D paths in this group.
 
 The third choice is fixed pass-through. One whole physical GPU is given to one VM. The guest loads the native GPU driver and uses that GPU alone. QEMU/KVM with VFIO GPU pass-through is a common example.
 
-The fourth choice is mediated pass-through. One physical GPU can be shared by several guests, with speed close to native. This is the ideal case, but it is hard to build. It needs support from the hardware, firmware, driver, and platform. NVIDIA vGPU and SR-IOV are two examples.
+The fourth choice is mediated or hardware-partitioned sharing. Software or hardware splits one physical GPU among several guests. It can give performance close to native, but it needs support from the hardware, firmware, driver, and platform. NVIDIA vGPU and GPU virtualization based on SR-IOV are two examples.
 
 ## 03. Demo：VM 開機後執行 `glxgears`
 
@@ -296,7 +296,7 @@ Notes:
 
 Xorg 將前一類裝置無關的工作交給 DIX（`Device Independent X`），由它建立並管理上述 X Screen 與 X11 Window objects。 顯示裝置相關的工作則交給 DDX（`Device Dependent X`）。 本例的 DDX 會呼叫 modesetting display driver，探測 Linux 顯示裝置並取得 DIX 建立 X Screen 時所需的資料
 
-Xorg modesetting driver 會透過 libdrm 發出 DRM ioctls，請 Linux 查詢虛擬顯示裝置。 而 `virtio_gpu` driver 在裝置初始化時，便會將虛擬輸出的狀態、可用 display modes 與支援的 pixel formats 登記到 DRM／KMS。 因此 DRM core 收到 ioctl 後，就可以直接讀取這些資料並填入回傳結果，然後再由 libdrm 將結果交回 Xorg
+Xorg modesetting driver 會透過 libdrm 發出 DRM ioctls，請 Linux 查詢虛擬顯示裝置。 `virtio_gpu` driver 在裝置初始化時會建立並登記 KMS display objects、查詢 display modes 所需的 callbacks，以及支援的 pixel formats。 DRM core 收到 ioctl 後，會透過這些 objects 與 callbacks 取得虛擬輸出的狀態、display modes 與 pixel formats，再由 libdrm 將結果交回 Xorg
 
 取得這些資料後，Xorg 便能使用取得的解析度、display modes 與 pixel formats，完成 X Screen 的顯示組態。 Applications 之後連上 Xorg 時，便能選擇這個 X Screen，並在它的座標範圍內建立 X11 Windows 了
 
@@ -320,7 +320,7 @@ DDX, or `Device Dependent X`, handles the display device. In this example, DDX u
 
 The Xorg modesetting driver sends DRM ioctls through libdrm. These ioctls ask Linux about the virtual display device.
 
-During device setup, the `virtio_gpu` driver gives DRM/KMS the output state, display modes, and pixel formats. DRM core reads that data and returns it through libdrm to Xorg.
+During device setup, the `virtio_gpu` driver creates and registers the KMS display objects. It also provides callbacks for mode queries and lists the supported pixel formats. When Xorg sends an ioctl, DRM core uses these objects and callbacks to get the output state, display modes, and pixel formats. The result returns through libdrm to Xorg.
 
 Xorg now has the resolution, display modes, and pixel formats. It can finish setting up the X Screen. Later, applications can choose this X Screen and create X11 Windows inside it.
 
@@ -581,25 +581,23 @@ Notes:
 
 中文原文
 
-現在，GLX 已經把 OpenGL context 綁到了代表 X11 Window 的 drawable，確定了後續 rendering 使用的 state 與寫入目標
+前一頁從 application 的角度整理了 GLX setup。 現在讓我們把其中「選出 pixel format 並建立 context」的內部準備展開，看看 GLX 如何為這個 X Screen 找到 Mesa VirGL driver
 
-為了把 `glxgears` 後續發出的 OpenGL calls 轉成虛擬 GPU 能執行的 rendering work，GLX 必須找出這個 X Screen 對應的 DRM 裝置，再載入對應的 Mesa driver
+為了取得這個 X Screen 可用的 OpenGL formats，Mesa 的 GLX DRI3 backend 會先向 Xorg 取得 Linux DRM render node 的 file descriptor。 這個 file descriptor 指向與目前 X Screen 對應的 DRM 裝置
 
-Mesa 的 GLX DRI3 backend 會向 Xorg 取得 Linux DRM render node 的 file descriptor。 這個 file descriptor 會指出後續 rendering work 要提交到哪個 DRM 裝置
+Mesa loader 會根據這個 DRM 裝置選擇並載入 `virtio_gpu_dri.so`。 這個 shared library 提供 Mesa VirGL DRI driver。 Driver 載入後會先建立 DRI screen，讓 Mesa 取得裝置能力與可用的 framebuffer configurations
 
-接著 Mesa loader 會根據這個 DRM 裝置載入 `virtio_gpu_dri.so`。 這個 shared library 提供了 Mesa VirGL DRI driver，會建立後續需要的 DRI screen、context 與 drawable。 載入 VirGL driver 並建立 rendering context 後，`glxgears` 的 OpenGL draw calls 就能沿著 Mesa rendering path 交給 VirGL driver 處理了
+完成這個 X Screen 的 GLX／DRI 初始化後，application 才能建立相容的 OpenGL context。 後續 application 將 context 設為 current 時，Mesa 會取得或建立對應的 DRI drawable，再把 context 與 drawable 綁到目前的 thread。 `glxgears` 的 OpenGL draw calls 接著便能進入 Mesa VirGL rendering path
 
 英文譯文
 
-GLX has now bound the OpenGL context to the drawable for the X11 Window. The rendering state and write target are ready.
+The last slide showed GLX setup from the application's point of view. Now let's look inside the step that selects a pixel format and creates a context. This is where GLX finds the Mesa VirGL driver for the X Screen.
 
-Next, `glxgears` will send OpenGL calls. For these calls to become work for the virtual GPU, GLX must find the DRM device for this X Screen. It then loads the matching Mesa driver.
+First, Mesa's GLX DRI3 backend asks Xorg for a file descriptor for the Linux DRM render node. This file descriptor points to the DRM device used by this X Screen.
 
-Mesa's GLX DRI3 backend asks Xorg for a file descriptor for the Linux DRM render node. This file descriptor points to the DRM device that will receive the later rendering work.
+The Mesa loader uses this device to select and load `virtio_gpu_dri.so`. This shared library provides the Mesa VirGL DRI driver. The driver first creates a DRI screen. Mesa can then read the device features and available framebuffer configurations.
 
-The Mesa loader then loads `virtio_gpu_dri.so` for this DRM device. This shared library provides the Mesa VirGL DRI driver. It creates the DRI screen, context, and drawable used by the next steps.
-
-After the VirGL driver and its rendering context are ready, the OpenGL draw calls from `glxgears` can enter the Mesa rendering path. They then reach the VirGL driver.
+After GLX and DRI finish setting up this X Screen, the application can create a matching OpenGL context. Later, when the application makes the context current, Mesa gets or creates the matching DRI drawable. It then binds the context and drawable to the current thread. The OpenGL draw calls from `glxgears` can now enter the Mesa VirGL rendering path.
 
 ## 16. Mesa 如何把 OpenGL 轉成 VirGL commands？
 
@@ -621,15 +619,15 @@ Notes:
 
 中文原文
 
-現在讓我們來看 Mesa 是怎麼處理 OpenGL calls 的。 Mesa 需要保留 OpenGL 的 API semantics，同時把工作轉成 VirGL protocol 可以表達的 commands，因此內部會依序經過 OpenGL frontend、State Tracker、Gallium contract 與 VirGL driver
+現在讓我們來看 Mesa 是怎麼處理 OpenGL calls 的。 Mesa 需要保留 OpenGL 的 API semantics，同時把工作轉成 VirGL protocol 可以表達的 commands。 OpenGL frontend 會先解讀 API，State Tracker 再將它轉成 Gallium 定義的 state、resources 與 operations，最後透過 Gallium 的 callbacks 與資料結構進入 VirGL driver
 
-在這個過程中，OpenGL work 會從 application 使用的 API 語意，逐步轉成 host renderer 能執行的命令。 Application 一開始的是描述「我要畫什麼」，VirGL driver 最後則會產生 command stream，指出 host renderer 要用哪些 objects 執行哪些 operations
+在這個過程中，OpenGL work 會從 application 使用的 API 語意，逐步轉成 host renderer 能執行的命令。 Application 一開始只描述「我要畫什麼」，VirGL driver 最後則會產生 command stream，指出 host renderer 要用哪些 objects 執行哪些 operations
 
 英文譯文
 
-Now let's see how Mesa handles OpenGL calls. Mesa must keep the meaning of the OpenGL API. It also has to turn the work into commands that VirGL can carry. Inside Mesa, the work passes through four layers: the OpenGL frontend, the State Tracker, the Gallium contract, and the VirGL driver.
+Now let's see how Mesa handles OpenGL calls. Mesa must keep the meaning of the OpenGL API. It also has to turn the work into commands that VirGL can carry. The OpenGL frontend reads the API calls. The State Tracker turns them into Gallium state, resources, and operations. Gallium defines the callbacks and data structures used to enter the VirGL driver.
 
-At first, the application says what it wants to draw. Each layer turns that work into a lower-level form. At the end, the VirGL driver builds a command stream. This stream tells the host renderer which objects to use and what to do with them.
+At first, the application says what it wants to draw. As the work crosses these boundaries, it takes a lower-level form. At the end, the VirGL driver builds a command stream. This stream tells the host renderer which objects to use and what to do with them.
 
 ## 17. OpenGL frontend：解讀 API 與 context state
 
@@ -719,19 +717,19 @@ Notes:
 
 中文原文
 
-State Tracker 產生 Gallium operations 後，Gallium contract 會決定 driver 需要提供哪些 entrypoints。 這裡，`pipe_screen` 表示跨 contexts 共用的裝置能力與 resource operations，`pipe_context` 表示一組 rendering context，`pipe_resource` 則表示 texture 或 buffer
+Gallium 定義了 State Tracker 與 drivers 共用的 callbacks 與資料結構。 `pipe_screen` 提供裝置能力與跨 contexts 的 resource operations，`pipe_context` 提供設定 rendering state 與發出 draw 等 operations 的 callbacks，`pipe_resource` 則是用來描述 texture 或 buffer 的 resource object
 
-我們的例子中使用的是 VirGL Gallium driver。 它會為 Gallium context 與 resources 建立 guest-side objects，再把 state changes、draws、resource references 與 flush 編碼進 command buffer。 每個 context 與 resource 都會取得能跨越 guest／host 邊界的 ID
+State Tracker 會透過 `pipe_context` 等 Gallium interfaces 呼叫本例的 VirGL implementation。 VirGL driver 會為 Gallium context 與 resources 建立 guest-side objects，再把 state changes、draws、resource references 與 flush 編碼進 command buffer。 每個 context 與 resource 都會取得能跨越 guest／host 邊界的 ID
 
-Gallium 在這裡提供了共用語言，VirGL driver 則決定如何把這套語言轉成虛擬 GPU protocol。 因此，這一層的輸出是一串 renderer work，接下來要交給 Linux 與 semu 傳到 host
+Gallium 在這裡提供了共用 interface，VirGL driver 則決定如何把這套 interface 轉成虛擬 GPU protocol。 因此，VirGL driver 的輸出是一串 renderer work，接下來要交給 Linux 與 semu 傳到 host
 
 英文譯文
 
-After the State Tracker creates Gallium operations, the Gallium contract says which entry points a driver must provide. `pipe_screen` holds device features and resource operations shared by all contexts. `pipe_context` represents one rendering context. `pipe_resource` represents one texture or buffer.
+Gallium defines the callbacks and data structures shared by the State Tracker and Mesa drivers. `pipe_screen` provides device features and resource operations shared across contexts. `pipe_context` provides callbacks for setting rendering state and sending draw operations. `pipe_resource` is a resource object that describes a texture or buffer.
 
-This talk uses the VirGL Gallium driver. It creates guest-side objects for Gallium contexts and resources. It then writes state changes, draws, resource references, and flush commands into a command buffer. Each context and resource gets an ID that can cross the guest-host boundary.
+The State Tracker calls the VirGL implementation through Gallium interfaces such as `pipe_context`. The VirGL driver creates guest-side objects for Gallium contexts and resources. It then writes state changes, draws, resource references, and flush commands into a command buffer. Each context and resource gets an ID that can cross the guest-host boundary.
 
-Gallium gives the State Tracker and the driver a common language. The VirGL driver turns that language into the virtual GPU protocol. Its output is a stream of renderer commands. Linux and semu will carry this stream to the host.
+Gallium gives the State Tracker and the driver a common interface. The VirGL driver turns work received through this interface into the virtual GPU protocol. Its output is a stream of renderer commands. Linux and semu will carry this stream to the host.
 
 ## 20. vGPU 3D：VirGL commands 如何抵達 host GPU？
 
@@ -1042,19 +1040,19 @@ Notes:
 
 中文原文
 
-Host GPU 接受 submission 後會繼續非同步地執行。 Linux kernel 以 `dma_fence` 表示一筆 GPU work 的完成狀態。 由於 Guest-side resource synchronization 需要知道這批 Rendering work 何時完成，因此 Linux driver 會為 submission 配置 guest fence ID，semu 再把它映射到 renderer 使用的 local fence ID
+Linux `virtio_gpu` driver 在送出 submission 以前，會先配置一個 `dma_fence` 與對應的 guest fence ID，再把這個 ID 放進 virtio-gpu request。 這讓 guest 能在 host 非同步執行 work 時，追蹤這筆 submission 是否已經完成
 
-Host 工作完成後，virglrenderer callback 會把 local fence ID 交還 semu。 semu 還原 guest fence ID，並透過 controlq response 通知 Linux driver。 Kernel 接著 signal 對應的 `dma_fence`，讓依賴這筆 Rendering submission 的 guest work 可以繼續
+semu 收到帶有 fence ID 的 request 後，會保存 guest fence ID 與 renderer local fence ID 的對應關係，再請 virglrenderer 為這筆已提交的 host work 建立 fence。 Host 工作完成後，virglrenderer callback 會把 local fence ID 交還 semu。 semu 還原 guest fence ID，並透過 controlq response 通知 Linux driver。 Kernel 接著 signal 對應的 `dma_fence`，讓依賴這筆 Rendering submission 的 guest work 可以繼續
 
 這條 virtio-gpu fence 路徑會通知 guest：先前提交、用來更新 application image 的 VirGL commands 已經執行完成。 Present idle fence 追蹤的是另一個事件。 當 X server 不再使用該 Pixmap 時，Xorg 會觸發 idle fence，讓 application 知道這個 buffer 可以再次使用
 
-用來產生 application image 的第一筆 Rendering submission 到此完成。 接下來讓我們回到 `glXSwapBuffers()` 同時送往 Xorg 的 Present request，追蹤 Xorg 如何將這張 application image 放進桌面
+在實際執行過程中，`glXSwapBuffers()` 會在 flush application rendering 後立刻把 Present request 送給 Xorg，不會等待這條 fence completion path 完成。 我們剛才先沿著 Rendering branch 追到 completion，下一頁再回到已經送出的 Present request，看看 Xorg 如何將 application image 放進桌面
 
 英文譯文
 
-The host GPU accepts the submission and keeps running it in the background. The Linux kernel uses a `dma_fence` to track when a piece of GPU work is complete.
+Before the Linux `virtio_gpu` driver sends the submission, it creates a `dma_fence` and a guest fence ID. It puts this ID in the virtio-gpu request. The host can run the work in the background, while the guest uses this fence to track its completion.
 
-The guest must know when this Rendering work is done so it can keep its resources in sync. The Linux driver gives the submission a guest fence ID. semu maps it to a local fence ID used by the renderer.
+When semu receives the request, it maps the guest fence ID to a local fence ID used by the renderer. It then asks virglrenderer to create a fence for the submitted host work.
 
 When the host work finishes, a virglrenderer callback passes the local fence ID back to semu. semu looks up the guest fence ID and sends it to the Linux driver in a `controlq` response. The kernel then signals the matching `dma_fence`. Guest work that depends on this Rendering submission can now continue.
 
@@ -1062,7 +1060,7 @@ This virtio-gpu fence tells the guest that the VirGL commands used to update the
 
 The Present idle fence tracks a different event. Xorg signals it when the X server stops using the Pixmap. The application then knows that it can use the buffer again.
 
-The first Rendering submission, which creates the application image, is now complete. Next, we return to the Present request that `glXSwapBuffers()` also sent to Xorg. We will follow how Xorg places this image on the desktop.
+During normal execution, `glXSwapBuffers()` sends the Present request to Xorg right after it flushes the application rendering. It does not wait for this fence path to finish. We followed the Rendering branch to completion first. On the next slide, we return to the Present request that has already been sent, and follow how Xorg places the application image on the desktop.
 
 ## 29. `glXSwapBuffers()` 如何把 application image 交給桌面？
 
@@ -1130,9 +1128,11 @@ Notes:
 
 最後把整條路徑放回同一張圖。 紅色線條表示裝置初始化，起點是 semu 公布 `VIRTIO_GPU_F_VIRGL`。 Linux 接著完成 feature negotiation、建立 queues、設定 `DRIVER_OK`，並取得 capset metadata 與 display info。 Rendering 會根據 capset 決定可用的 3D capabilities，Display 則用 display info 建立虛擬輸出
 
-藍色線條表示 Display path，起點是 Xorg 透過 DRM／KMS 建立 GBM desktop BO。 這份 BO 在 virtio-gpu protocol 中會對應到一個 virtio-gpu resource。 接著，`SET_SCANOUT` 讓 semu 保存 `scanout_id → resource_id`。 每次 GBM desktop BO 的內容更新後，`RESOURCE_FLUSH` 會沿用這組綁定，把 desktop host texture 發布到 semu host window
+藍色線條表示 Display path。 Xorg 先透過 GBM／DRM 配置 GBM desktop BO，再讓 screen Pixmap 引用這份 desktop storage。 Xorg 接著透過 DRM／KMS 建立引用這份 BO 的 framebuffer，並將它綁定成 scanout
 
-橘色線條表示 Rendering path，起點是 `glxgears` 發出 OpenGL work。 這批工作先依序經過 Mesa frontend、State Tracker、Gallium 與 VirGL，再由 `EXECBUFFER` 進入 Linux，並透過 `SUBMIT_3D` 送到 semu 與 virglrenderer。 Host GPU 最後將結果寫進 application host texture
+這份 BO 在 virtio-gpu protocol 中會對應到一個 virtio-gpu resource。 `SET_SCANOUT` 讓 semu 保存 `scanout_id → resource_id`，每次 GBM desktop BO 的內容更新後，`RESOURCE_FLUSH` 便會沿用這組綁定，把 desktop host texture 發布到 semu host window
+
+橘色線條表示 Rendering path，起點是 `glxgears` 發出 OpenGL work。 Mesa frontend 與 State Tracker 會處理這批工作，再透過 Gallium 定義的 interface 進入 VirGL driver。 Command stream 由 `EXECBUFFER` 進入 Linux，並透過 `SUBMIT_3D` 送到 semu 與 virglrenderer。 Host GPU 最後將結果寫進 application host texture
 
 青色虛線表示 virtio-gpu fence completion。 Host work 完成後，completion 會沿著這條虛線回到 Linux，通知 guest 先前提交、用來更新 application image 的 VirGL commands 已經執行完成
 
@@ -1148,9 +1148,11 @@ Finally, let's put the whole path back into one diagram.
 
 The red lines show device initialization. They start when semu announces support for `VIRTIO_GPU_F_VIRGL`. Linux then finishes feature negotiation, creates the queues, sets `DRIVER_OK`, and gets the capset metadata and display information. Rendering uses the capset to learn which 3D capabilities are available. Display uses the display information to create the virtual output.
 
-The blue lines show the Display path. They start when Xorg creates the GBM desktop BO through DRM/KMS. This BO has a matching virtio-gpu resource. `SET_SCANOUT` tells semu to save the `scanout_id → resource_id` mapping. Each time the GBM desktop BO changes, `RESOURCE_FLUSH` uses this mapping. It publishes the desktop host texture to the semu host window.
+The blue lines show the Display path. Xorg first allocates the GBM desktop BO through GBM and DRM. The screen Pixmap points to this desktop storage. Xorg then asks DRM/KMS to create a framebuffer that uses the BO and bind it for scanout.
 
-The orange lines show the Rendering path. They start when `glxgears` sends OpenGL work. This work passes through the Mesa frontend, State Tracker, Gallium, and VirGL. `EXECBUFFER` sends it into Linux. `SUBMIT_3D` then sends it to semu and virglrenderer. The host GPU writes the result into the application host texture.
+The BO has a matching virtio-gpu resource. `SET_SCANOUT` tells semu to save the `scanout_id → resource_id` mapping. Each time the GBM desktop BO changes, `RESOURCE_FLUSH` uses this mapping. It publishes the desktop host texture to the semu host window.
+
+The orange lines show the Rendering path. They start when `glxgears` sends OpenGL work. The Mesa frontend and State Tracker handle this work. Gallium defines the interface used to enter the VirGL driver. `EXECBUFFER` sends the command stream into Linux. `SUBMIT_3D` then sends it to semu and virglrenderer. The host GPU writes the result into the application host texture.
 
 The teal dashed line shows virtio-gpu fence completion. When the host work is done, a completion signal travels back to Linux along this line. It tells the guest that the VirGL commands used to update the application image are complete.
 
