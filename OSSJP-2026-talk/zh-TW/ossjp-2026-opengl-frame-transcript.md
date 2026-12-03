@@ -98,15 +98,11 @@ Renderer 收到繪圖提交請求時，會取出其中的 VirGL 命令，交給 
 
 [![OpenGL 工作：依照狀態，讀取資源並寫入目的影像](assets/tracing-frame/08.png)](assets/tracing-frame/08.excalidraw)
 
-在 OpenGL 中，繪圖所需的 GL 狀態會由 GL Context 來保存，例如目前使用的 shader program、綁定的 texture，以及繪圖目標 framebuffer。 App 會透過 GL 呼叫來設定這些項目，讓後面的繪圖呼叫沿用這組設定。
+在 OpenGL 中，GL context 會保存目前的繪圖狀態，例如選用的 shader program、來源 texture 和目標 framebuffer。 App 會透過 GL 呼叫設定好這些項目，發出繪圖要求時，Mesa 再依照目前 context 裡的設定準備命令。
 
-等 App 發出 draw call，Mesa 就會從目前的 context 讀取這些設定，再依照選好的 shader program、來源 texture 與目標 framebuffer，準備繪圖命令。 例如要把一張影像畫到目標時，GPU 會執行選好的 shader program，讓 shader 取樣來源 texture 並計算輸出，再透過繪圖管線把結果寫進 framebuffer 所連結的目的影像
+以畫一張影像為例，GPU 會執行選好的 shader，取樣來源 texture 的顏色，再把結果寫進 framebuffer 所連結的目的影像。
 
-除了 App 以外，compositor 本身也會使用 OpenGL 來合成畫面。 App 透過 Wayland 提交 buffer 與 surface 狀態後，compositor 會把影像接成自己可以使用的 GL texture，再透過 GL 選定這份來源，讓目前的 context 記住要使用哪個 texture。 因此，Context 負責記住目前選用哪個 texture，像素則保存在 texture 所參照的影像資源裡。
-
-接著，compositor 會發出 draw call，此時它使用的 Mesa 會從 context 讀取 shader program、texture 與 framebuffer 的綁定，以及混合設定，準備繪圖命令。 GPU 執行這些命令，將各個視窗的影像畫進合成目標 buffer
-
-這些像素運算也能由 CPU 完成，例如你想要把一個視窗半透明地填到螢幕上，那你可以用 CPU 把原本的像素都讀出來，然後再與你目標 buffer 裡的像素去做混合。 但在有 GPU 的情況下，這些動作交給 GPU 會比較快，而通常我們都會藉由像是 OpenGL 這類的 Graphic API 來將工作交給 GPU
+Compositor 合成視窗時，也會使用這套機制。 App 透過 Wayland 提交影像後，compositor 會把它匯入成自己可以使用的 texture，再用自己的 GL context 選定來源、合成目標與混合方式。 Context 會記住這些選擇，像素則保存在 texture 所參照的影像資源裡。 GPU 隨後會依照這組設定，將各個視窗的影像畫進合成用的輸出 buffer。
 
 
 ## 09｜App、OpenGL 與 Wayland 如何合作
@@ -154,13 +150,11 @@ App 和 wlproxy 都在傳送端發出 GL 工作，經過紫色與綠色的 RVGPU
 
 [![Demo 架構：四台 VM、兩張螢幕與主機 GPU](assets/tracing-frame/12.png)](assets/tracing-frame/12.excalidraw)
 
-錄影中的四台 VM 都由同一台主機上的 QEMU 執行。 VM1 執行 App A 和 DDFW master，VM2 執行 App B。 兩個 App 各有自己的 wlproxy、loopback 虛擬 GPU 裝置與 proxy，兩路 proxy 都會把圖形工作送到 VM3 和 VM4，讓兩台接收端取得相同的兩路來源。
+錄影中的四台 VM 都由同一台主機上的 QEMU 執行。 VM1 執行 App A 和 DDFW master，VM2 執行 App B。 每個 App 各有一組 wlproxy、loopback 虛擬 GPU 裝置與 proxy，兩路 proxy 都會連到 VM3 和 VM4，讓兩台接收端取得相同的兩路來源。
 
-VM3 和 VM4 會各自執行 rvgpu-renderer，每台接收端各有兩個繪圖 worker，分別處理兩個 App 的連線，再把各路輸出交給接收端共用的合成程式。 合成程式會按照 DDFW 的布局安排影像，交給當地的 Wayland 合成器顯示。 兩張螢幕左右拼成一張 virtual screen，由 VM3 顯示左側、VM4 顯示右側，因此 App 跨過分界時，兩個接收端就會各自顯示它的一部分。
+VM3 和 VM4 會各自執行 rvgpu-renderer，每台都有兩個繪圖 worker，分別處理兩個 App 的連線，再把輸出交給同一台 VM 裡的合成程式，產生當地畫面。 兩張螢幕左右會拼成一張 virtual screen，由 VM3 顯示左側、VM4 顯示右側，因此 App 跨過分界時，兩個接收端就會各自顯示它的一部分
 
-這兩台接收端也是 VM，所以它們要使用主機 GPU，還需要經過 QEMU 提供的虛擬 GPU。 傳送端的 VirGL 命令到達接收端後，會先由 RVGPU 使用的 virglrenderer 轉成 GL 工作，再經過 VM 內的 Mesa，交給 QEMU 提供的 VirtIO-GPU GL 裝置。 主機上的 QEMU 接著會使用自己的 virglrenderer 處理這批命令，最後交給實體 GPU 執行。 接收端合成程式發出的 GL 工作，也會經過這條路徑。
-
-DDFW master 會在 VM1 保存整體布局，各台 VM 的 DDFW worker 則依照它的要求啟動程式或更新布局。 接下來我們會配合錄影裡的四個終端機，沿著一次 App 更新，來看整個流程
+這兩台接收端也是 VM，因此還要透過 QEMU 的虛擬 GPU 使用主機 GPU。 接收端的 virglrenderer 會先把收到的 VirGL 命令轉成 GL 工作，再由 VM 裡的 Mesa 編成命令，送到 QEMU 的 VirtIO-GPU GL 裝置。 主機上的 QEMU 接著會用自己的 virglrenderer 處理命令，交給實體 GPU 執行
 
 
 ## 13｜步驟 1｜App 用自己的 context 更新影像
@@ -240,9 +234,9 @@ App 和 wlproxy 都在傳送端執行，所以這次交接會沿著本機 Waylan
 圖中的 EGLImage 會保存這次匯入的影像參照，wlproxy 再讓來源 texture 參照這份影像。 後面 wlproxy 要讀取 App 畫出的內容時，Mesa 就能把來源資源編號寫進命令，讓接收端 GPU 讀取當地已經保存的像素。
 
 
-## 20｜rvgpu-wlproxy：接收 App 內容，產生自己的合成輸出
+## 20｜wlproxy：接收 App 內容，產生自己的合成輸出
 
-[![rvgpu-wlproxy：接收 App 內容，產生自己的合成輸出](assets/tracing-frame/20.png)](assets/tracing-frame/20.excalidraw)
+[![wlproxy：接收 App 內容，產生自己的合成輸出](assets/tracing-frame/20.png)](assets/tracing-frame/20.excalidraw)
 
 有了可以讀取 App 影像的 texture，wlproxy 還要知道這份內容屬於哪個視窗。 App 的 Mesa 在提交 buffer 時，也會指定要更新的 surface。 這個 surface 是 App 先前建立好的，wlproxy 已經保存了它對應的狀態。 當提交請求到達時，Wayland 函式庫就會依照請求指定的 surface，呼叫對應的處理函式。
 
@@ -332,13 +326,9 @@ DDFW worker 算出各接收端的來源與目的矩形後，會把來源編號�
 
 [![步驟 12｜接收端依布局合成各路影像](assets/tracing-frame/28.png)](assets/tracing-frame/28.excalidraw)
 
-接收端的合成程式繪圖時，會把保存的布局和目前可以讀取的影像一起使用。 它會先按照布局找到各路來源，再依照繪圖 worker 的完成通知，選用已經準備好的來源 texture，使用自己的 GL context 開始合成。
+收到繪圖 worker 的完成通知後，接收端的合成程式會依照保存的布局，選用準備好的來源 texture，並用自己的 GL context 發出合成工作。 GPU 會按照布局裁切、縮放各路影像，把結果畫進同一份輸出 buffer。
 
-合成程式會用來源矩形決定 texture 的取樣區域，再用目的矩形決定繪圖的位置與大小。 因此 GPU 可以讀取各路來源的像素，依照這些範圍進行裁切與縮放，再把結果畫進同一個輸出 buffer。
-
-用我們的兩個 App 來看，App A 的 wlproxy 提供了一份合成影像，App B 的 wlproxy 也提供了一份。 接收端的合成程式會把這兩份影像放進當地畫面，例如讓 App A 橫跨兩張螢幕，再把 App B 放在右側。 VM3 和 VM4 會各自按照負責的顯示區域完成這一輪合成，產生各自的輸出。
-
-之後這一輪合成產生的 buffer，會成為接收端合成程式自己的視窗內容，交給當地的 Wayland 合成器。
+這份 buffer 會成為合成程式自己的視窗內容，接著交給當地的 Wayland 合成器。
 
 
 ## 29｜步驟 13｜接收端將合成影像交給當地 Wayland
@@ -365,15 +355,13 @@ DDFW 則透過來源與目的矩形，安排各接收端要取哪一塊內容、
 
 [![延伸閱讀：從關鍵字繼續追蹤](assets/tracing-frame/31.png)](assets/tracing-frame/31.excalidraw)
 
-今天主要沿著一幀看各個元件如何合作，但整個圖形系統其實非常複雜，由於今天我們的目的是提供一個 big picture，因此我們為各層省略了許多的細節，這邊我想丟一些關鍵字出來，如果你對某一塊特別有興趣，之後可以再自己去看看
+今天主要沿著一幀看各個元件如何合作，但整個圖形系統其實非常複雜，由於今天我們的目的是提供一個 big picture，因此我們為各層省略了許多的細節。
 
-命令傳輸可以看 VirGL 的命令編碼，以及 VirtIO-GPU 的命令格式與 virtqueue。 Wayland 的部分，可以看 wire format、object ID、opcode 與 FD passing，了解訊息怎麼指定物件與操作，以及行程之間怎麼傳遞檔案描述元。
-
-影像共享與同步可以看 DMA-BUF 的 format modifier、GPU fence 與 Wayland 的 buffer release，了解像素怎麼排列、GPU 工作何時完成，以及 buffer 何時可以重用。 顯示輸出則可以看 GBM，以及 DRM/KMS 裡的 framebuffer、plane、CRTC、connector 與 page flip，繼續了解 buffer 怎麼配置、顯示端怎麼選用影像，以及畫面怎麼切換。
+如果想繼續深入，可以從圖上的四個方向開始。 第一是圖形命令怎麼傳到接收端，第二是 App 怎麼透過 Wayland 與視窗系統溝通，第三是影像怎麼共享與同步，第四是 buffer 最後怎麼送上螢幕。 圖上列出了各個方向的關鍵字，大家可以挑自己有興趣的部分繼續看。
 
 
 ## 32｜Q&A
 
 [![Q&A](assets/tracing-frame/32.png)](assets/tracing-frame/32.excalidraw)
 
-這就是今天的演講了，謝謝大家
+這就是今天的演講了，在圖上的這個連結裡面，有今天的逐字稿、投影片以及 demo 的程式。 謝謝大家
