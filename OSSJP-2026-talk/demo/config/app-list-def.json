@@ -1,0 +1,26 @@
+{
+  "apps": [
+    {
+      "app_name": "trace-a",
+      "sender": "uhmi-vm1",
+      "app_command": "/opt/uhmi-lab/bin/run-app trace-a",
+      "app_size": {
+        "w": 480,
+        "h": 360
+      },
+      "command_env": "",
+      "primary": true
+    },
+    {
+      "app_name": "trace-b",
+      "sender": "uhmi-vm2",
+      "app_command": "/opt/uhmi-lab/bin/run-app trace-b",
+      "app_size": {
+        "w": 480,
+        "h": 360
+      },
+      "command_env": "",
+      "primary": true
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+From: local build fix
+Subject: [PATCH 1/2] Fix compositor pointer type in linux-dma.h
+
+Source: https://github.com/unified-hmi/rvgpu-wlproxy.git
+Base-commit: 8e3b7939ec7c1aefa0f6a95e28737315f6dc2af6
+Base-manifest: sources.json
+
+The linux_dmabuf_buffer compositor field still names Weston's compositor
+type. This project uses struct compositor. Use that type for the field
+so its assignments and compositor_import_dmabuf() calls agree.
+
+Retain this local GCC 14 build fix as the first patch in patches/series.
+Apply 0004-fix-commit-buffer-lifecycle.patch after this patch.
+
+diff --git a/compositor/linux-dma.h b/compositor/linux-dma.h
+index 2abd1c2..d621c46 100644
+--- a/compositor/linux-dma.h
++++ b/compositor/linux-dma.h
+@@ -45,7 +45,7 @@ struct dmabuf_attributes {
+ struct linux_dmabuf_buffer {
+         struct wl_resource *buffer_resource;
+         struct wl_resource *params_resource;
+-        struct weston_compositor *compositor;
++        struct compositor *compositor;
+         struct dmabuf_attributes attributes;
+ 
+         void *user_data;

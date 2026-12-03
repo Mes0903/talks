@@ -1,0 +1,26 @@
+[Unit]
+Description=UHMI lab worker
+Wants=network-online.target
+After=network-online.target user-runtime-dir@1000.service
+Requires=user-runtime-dir@1000.service
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+Environment=PATH=/opt/uhmi-lab/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+Environment=UHMI_CONFIG_DIR=/opt/uhmi-lab/config
+Environment=VSDPATH=/opt/uhmi-lab/config/virtual-screen-def.json
+Environment=APP_LIST_DEF_PATH=/opt/uhmi-lab/config/app-list-def.json
+Environment=XDG_RUNTIME_DIR=/run/user/1000
+WorkingDirectory=/opt/uhmi-lab
+ExecStart=/opt/uhmi-lab/bin/uhmi-worker-node -f /opt/uhmi-lab/config/virtual-screen-def.json
+Restart=on-failure
+RestartSec=2
+KillMode=control-group
+TimeoutStopSec=20
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,138 @@
+{
+  "virtual_screen_2d": {
+    "size": {
+      "virtual_w": 1920,
+      "virtual_h": 540
+    },
+    "virtual_displays": [
+      {
+        "vdisplay_id": 0,
+        "disp_name": "screen0",
+        "virtual_x": 0,
+        "virtual_y": 0,
+        "virtual_w": 960,
+        "virtual_h": 540
+      },
+      {
+        "vdisplay_id": 1,
+        "disp_name": "screen1",
+        "virtual_x": 960,
+        "virtual_y": 0,
+        "virtual_w": 960,
+        "virtual_h": 540
+      }
+    ],
+    "virtual_display_areas": [
+      {
+        "area_name": "left",
+        "virtual_x": 240,
+        "virtual_y": 90,
+        "virtual_w": 480,
+        "virtual_h": 360
+      },
+      {
+        "area_name": "bridge",
+        "virtual_x": 720,
+        "virtual_y": 90,
+        "virtual_w": 480,
+        "virtual_h": 360
+      },
+      {
+        "area_name": "right",
+        "virtual_x": 1200,
+        "virtual_y": 90,
+        "virtual_w": 480,
+        "virtual_h": 360
+      },
+      {
+        "area_name": "scaled",
+        "virtual_x": 1440,
+        "virtual_y": 270,
+        "virtual_w": 240,
+        "virtual_h": 180
+      }
+    ]
+  },
+  "real_displays": [
+    {
+      "node_id": 3,
+      "vdisplay_id": 0,
+      "pixel_w": 960,
+      "pixel_h": 540,
+      "rdisplay_id": 0
+    },
+    {
+      "node_id": 4,
+      "vdisplay_id": 1,
+      "pixel_w": 960,
+      "pixel_h": 540,
+      "rdisplay_id": 0
+    }
+  ],
+  "node": [
+    {
+      "node_id": 1,
+      "hostname": "uhmi-vm1",
+      "ip": "10.78.0.11"
+    },
+    {
+      "node_id": 2,
+      "hostname": "uhmi-vm2",
+      "ip": "10.78.0.12"
+    },
+    {
+      "node_id": 3,
+      "hostname": "uhmi-vm3",
+      "ip": "10.78.0.13"
+    },
+    {
+      "node_id": 4,
+      "hostname": "uhmi-vm4",
+      "ip": "10.78.0.14"
+    }
+  ],
+  "distributed_window_system": {
+    "uhmi_master_node": {
+      "node_id": 1,
+      "port": 6643
+    },
+    "framework_node": [
+      {
+        "node_id": 1,
+        "lifecycle_port": 7654,
+        "layout_port": 10100,
+        "env": [
+          "XDG_RUNTIME_DIR=/run/user/1000"
+        ]
+      },
+      {
+        "node_id": 2,
+        "lifecycle_port": 7654,
+        "layout_port": 10100,
+        "env": [
+          "XDG_RUNTIME_DIR=/run/user/1000"
+        ]
+      },
+      {
+        "node_id": 3,
+        "lifecycle_port": 7654,
+        "layout_port": 10100,
+        "env": [
+          "XDG_RUNTIME_DIR=/run/user/1000",
+          "WAYLAND_DISPLAY=wayland-lab",
+          "EGL_PLATFORM=wayland"
+        ]
+      },
+      {
+        "node_id": 4,
+        "lifecycle_port": 7654,
+        "layout_port": 10100,
+        "env": [
+          "XDG_RUNTIME_DIR=/run/user/1000",
+          "WAYLAND_DISPLAY=wayland-lab",
+          "EGL_PLATFORM=wayland"
+        ]
+      }
+    ]
+  }
+}

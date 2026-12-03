@@ -1,0 +1,36 @@
+[Unit]
+Description=UHMI lab Weston session on tty7
+After=systemd-user-sessions.service systemd-logind.service
+Requires=systemd-logind.service
+Conflicts=getty@tty7.service
+ConditionPathExists=/dev/dri/card0
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+PAMName=login
+Environment=XDG_SESSION_TYPE=wayland
+Environment=XDG_SESSION_CLASS=user
+Environment=XDG_SEAT=seat0
+Environment=XDG_VTNR=7
+Environment=XDG_RUNTIME_DIR=/run/user/1000
+Environment=WAYLAND_DISPLAY=wayland-lab
+Environment=LIBSEAT_BACKEND=logind
+TTYPath=/dev/tty7
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+StandardInput=tty-fail
+StandardOutput=journal
+StandardError=journal
+UtmpIdentifier=tty7
+UtmpMode=user
+ExecStartPre=+/usr/bin/chvt 7
+ExecStart=/usr/bin/weston --backend=drm-backend.so --socket=wayland-lab --config=/opt/uhmi-lab/config/weston.ini --idle-time=0 --log=/run/user/1000/uhmi-weston.log
+Restart=on-failure
+RestartSec=2
+TimeoutStopSec=15
+
+[Install]
+WantedBy=multi-user.target

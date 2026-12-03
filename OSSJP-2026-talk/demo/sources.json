@@ -1,0 +1,24 @@
+{
+  "rvgpu-wlproxy": {
+    "url": "https://github.com/unified-hmi/rvgpu-wlproxy.git",
+    "commit": "8e3b7939ec7c1aefa0f6a95e28737315f6dc2af6",
+    "patches": [
+      "0001-fix-weston_compositor-type-for-gcc14.patch"
+    ]
+  },
+  "remote-virtio-gpu": {
+    "url": "https://github.com/unified-hmi/remote-virtio-gpu.git",
+    "commit": "9dc4dc93634c6340bf500c2141d8273ae40a99a8",
+    "patches": [
+      "0002-use-absolute-pointer-motion.patch"
+    ]
+  },
+  "virtio-loopback-driver": {
+    "url": "https://github.com/unified-hmi/virtio-loopback-driver.git",
+    "commit": "44a31cd0bc2048f4ad1e4b036153e4fc81d1706c"
+  },
+  "unified-hmi": {
+    "url": "https://github.com/unified-hmi/unified-hmi.git",
+    "commit": "c22c14e0c57098ea71d46c070ea10f570d1c3061"
+  }
+}

@@ -1,0 +1,1276 @@
+[
+  {
+    "page": 1,
+    "id": "text_a1a3fe44f8ee",
+    "text": "Buffer ref.",
+    "font_before": 19,
+    "font_after": 18
+  },
+  {
+    "page": 1,
+    "id": "text_f2d7f1efeced",
+    "text": "Composite using the DDFW layout",
+    "font_before": 22,
+    "font_after": 18
+  },
+  {
+    "page": 1,
+    "id": "text_e8f866fd78a2",
+    "text": "Execute GL work for each stage",
+    "font_before": 22,
+    "font_after": 18
+  },
+  {
+    "page": 3,
+    "id": "text_0936d3924a41",
+    "text": "Node and app configuration + virtual screen layout",
+    "font_before": 24,
+    "font_after": 22
+  },
+  {
+    "page": 3,
+    "id": "text_42ecafbae03a",
+    "text": "Compute layout",
+    "font_before": 24,
+    "font_after": 20
+  },
+  {
+    "page": 3,
+    "id": "text_b5c4028b8f73",
+    "text": "Map: left half",
+    "font_before": 22,
+    "font_after": 21
+  },
+  {
+    "page": 3,
+    "id": "text_9334abdb6e69",
+    "text": "Map: right half",
+    "font_before": 22,
+    "font_after": 19
+  },
+  {
+    "page": 3,
+    "id": "text_6457d8c1744e",
+    "text": "Navigation app",
+    "font_before": 28,
+    "font_after": 25
+  },
+  {
+    "page": 3,
+    "id": "text_9984237ff6a2",
+    "text": "Run navigation logic",
+    "font_before": 24,
+    "font_after": 20
+  },
+  {
+    "page": 3,
+    "id": "text_779b15c3d1e2",
+    "text": "Composite app images",
+    "font_before": 24,
+    "font_after": 19
+  },
+  {
+    "page": 3,
+    "id": "text_8c80724f6248",
+    "text": "GL work from each process",
+    "font_before": 22,
+    "font_after": 19
+  },
+  {
+    "page": 3,
+    "id": "text_43f431d4bb94",
+    "text": "Wayland → left screen",
+    "font_before": 22,
+    "font_after": 20
+  },
+  {
+    "page": 3,
+    "id": "text_e2936c6a5ce0",
+    "text": "Wayland → right screen",
+    "font_before": 22,
+    "font_after": 19
+  },
+  {
+    "page": 3,
+    "id": "text_650014a225dd",
+    "text": "Layout selects the right map half",
+    "font_before": 23,
+    "font_after": 22
+  },
+  {
+    "page": 3,
+    "id": "text_58ce93cd6ccb",
+    "text": "Resource data",
+    "font_before": 24,
+    "font_after": 18
+  },
+  {
+    "page": 3,
+    "id": "text_d39347aca2f4",
+    "text": "Input return path",
+    "font_before": 24,
+    "font_after": 19
+  },
+  {
+    "page": 4,
+    "id": "text_fbd865f26f04",
+    "text": "Window management, composition, and input dispatch",
+    "font_before": 27,
+    "font_after": 22
+  },
+  {
+    "page": 4,
+    "id": "text_e7eff35213e5",
+    "text": "Creates content and window requests",
+    "font_before": 23,
+    "font_after": 20
+  },
+  {
+    "page": 4,
+    "id": "text_cdb7bf92a68b",
+    "text": "Window management and input dispatch",
+    "font_before": 30,
+    "font_after": 25
+  },
+  {
+    "page": 4,
+    "id": "text_6d9f7d069933",
+    "text": "Mouse, keyboard, and touch",
+    "font_before": 23,
+    "font_after": 20
+  },
+  {
+    "page": 4,
+    "id": "text_2b6db40bc394",
+    "text": "Present the composite image",
+    "font_before": 23,
+    "font_after": 19
+  },
+  {
+    "page": 4,
+    "id": "text_fdf290c4fb4b",
+    "text": "Window requests",
+    "font_before": 25,
+    "font_after": 21
+  },
+  {
+    "page": 4,
+    "id": "text_c23f91b84548",
+    "text": "Submits content",
+    "font_before": 25,
+    "font_after": 23
+  },
+  {
+    "page": 4,
+    "id": "text_a075a4cf602f",
+    "text": "Layout and visible region",
+    "font_before": 25,
+    "font_after": 24
+  },
+  {
+    "page": 4,
+    "id": "text_b0c3ffd8fac2",
+    "text": "Input events",
+    "font_before": 24,
+    "font_after": 20
+  },
+  {
+    "page": 4,
+    "id": "text_a73463494c45",
+    "text": "Output image",
+    "font_before": 24,
+    "font_after": 18
+  },
+  {
+    "page": 5,
+    "id": "text_3d2d9ad8d6dd",
+    "text": "App-rendered pixels",
+    "font_before": 25,
+    "font_after": 20
+  },
+  {
+    "page": 5,
+    "id": "text_cbe25cb81b8a",
+    "text": "Uses image at left",
+    "font_before": 23,
+    "font_after": 19
+  },
+  {
+    "page": 5,
+    "id": "text_33855e4e46fe",
+    "text": "Content / pending state",
+    "font_before": 23,
+    "font_after": 18
+  },
+  {
+    "page": 5,
+    "id": "text_6290b1afa952",
+    "text": "Commit state",
+    "font_before": 23,
+    "font_after": 20
+  },
+  {
+    "page": 5,
+    "id": "text_74ea6a43f050",
+    "text": "App-rendered pixels",
+    "font_before": 25,
+    "font_after": 20
+  },
+  {
+    "page": 5,
+    "id": "text_8b1dbd207b24",
+    "text": "Uses image at left",
+    "font_before": 23,
+    "font_after": 19
+  },
+  {
+    "page": 5,
+    "id": "text_4fce04abcc19",
+    "text": "Content / pending state",
+    "font_before": 23,
+    "font_after": 18
+  },
+  {
+    "page": 5,
+    "id": "text_7ceb93a76ee6",
+    "text": "Commit state",
+    "font_before": 23,
+    "font_after": 20
+  },
+  {
+    "page": 5,
+    "id": "text_2b123e13750c",
+    "text": "Window management: position, size, and stacking order",
+    "font_before": 27,
+    "font_after": 24
+  },
+  {
+    "page": 6,
+    "id": "text_3f56226ad58f",
+    "text": "Shared interface for operations and resources",
+    "font_before": 23,
+    "font_after": 19
+  },
+  {
+    "page": 6,
+    "id": "text_aac6f1c3ea76",
+    "text": "Implement the pipe interface and encode graphics work",
+    "font_before": 22,
+    "font_after": 18
+  },
+  {
+    "page": 6,
+    "id": "text_832ccc75b0aa",
+    "text": "Submits commands, resources and sync data",
+    "font_before": 24,
+    "font_after": 22
+  },
+  {
+    "page": 6,
+    "id": "text_0aede7c03c5d",
+    "text": "Send GPU commands and resource data to the receiver",
+    "font_before": 26,
+    "font_after": 22
+  },
+  {
+    "page": 6,
+    "id": "text_bbe9fe00c7fc",
+    "text": "Shared queue / notifications",
+    "font_before": 24,
+    "font_after": 21
+  },
+  {
+    "page": 6,
+    "id": "text_6071555a9d32",
+    "text": "Local OpenGL implementation",
+    "font_before": 25,
+    "font_after": 20
+  },
+  {
+    "page": 7,
+    "id": "text_8923d6acda59",
+    "text": "Draw call reads state and prepares commands",
+    "font_before": 23,
+    "font_after": 19
+  },
+  {
+    "page": 7,
+    "id": "text_5cba5fd557fc",
+    "text": "Read settings",
+    "font_before": 24,
+    "font_after": 18
+  },
+  {
+    "page": 7,
+    "id": "text_f6d5955705fd",
+    "text": "Mesa prepares drawing commands",
+    "font_before": 23,
+    "font_after": 21
+  },
+  {
+    "page": 7,
+    "id": "text_c20b6fc92f4d",
+    "text": "The app window image",
+    "font_before": 25,
+    "font_after": 24
+  },
+  {
+    "page": 7,
+    "id": "text_9417f9f111ca",
+    "text": "Framebuffer destination image",
+    "font_before": 23,
+    "font_after": 22
+  },
+  {
+    "page": 7,
+    "id": "text_019d9fef85cc",
+    "text": "Compositor: sample submitted images to produce a composite output",
+    "font_before": 30,
+    "font_after": 27
+  },
+  {
+    "page": 7,
+    "id": "text_9748801b5dc5",
+    "text": "Draw call reads state and prepares commands",
+    "font_before": 23,
+    "font_after": 19
+  },
+  {
+    "page": 7,
+    "id": "text_e546ea7189ac",
+    "text": "Read settings",
+    "font_before": 24,
+    "font_after": 18
+  },
+  {
+    "page": 7,
+    "id": "text_6d7c7b13adbf",
+    "text": "Sample sources, draw, and blend images",
+    "font_before": 23,
+    "font_after": 21
+  },
+  {
+    "page": 7,
+    "id": "text_f37294bf7da6",
+    "text": "Mesa prepares drawing commands",
+    "font_before": 23,
+    "font_after": 21
+  },
+  {
+    "page": 7,
+    "id": "text_a2f3cc94bcf7",
+    "text": "Source texture for the submitted image",
+    "font_before": 25,
+    "font_after": 18
+  },
+  {
+    "page": 7,
+    "id": "text_245bac177197",
+    "text": "Framebuffer destination image",
+    "font_before": 23,
+    "font_after": 22
+  },
+  {
+    "page": 7,
+    "id": "text_c9e4ac04a5c8",
+    "text": "Sample the submitted image",
+    "font_before": 25,
+    "font_after": 23
+  },
+  {
+    "page": 8,
+    "id": "text_61c5ea01a5cd",
+    "text": "Display | the window system arranges and composites images",
+    "font_before": 29,
+    "font_after": 22
+  },
+  {
+    "page": 8,
+    "id": "text_c6ffe5795d46",
+    "text": "app / UI framework",
+    "font_before": 24,
+    "font_after": 23
+  },
+  {
+    "page": 8,
+    "id": "text_5a73c9f3dfc2",
+    "text": "Window management: position, size, and stacking order",
+    "font_before": 24,
+    "font_after": 22
+  },
+  {
+    "page": 8,
+    "id": "text_209121ed70b7",
+    "text": "Image resource description",
+    "font_before": 20,
+    "font_after": 18
+  },
+  {
+    "page": 8,
+    "id": "text_cf6c8af124bf",
+    "text": "Image reference → texture",
+    "font_before": 22,
+    "font_after": 18
+  },
+  {
+    "page": 8,
+    "id": "text_5ba5c862719c",
+    "text": "Image resource description",
+    "font_before": 20,
+    "font_after": 18
+  },
+  {
+    "page": 8,
+    "id": "text_194895bb9cbe",
+    "text": "Image reference → texture",
+    "font_before": 22,
+    "font_after": 18
+  },
+  {
+    "page": 8,
+    "id": "text_382ff730847e",
+    "text": "Submit the rendered image",
+    "font_before": 24,
+    "font_after": 20
+  },
+  {
+    "page": 8,
+    "id": "text_4be19493be84",
+    "text": "Compositor GL work",
+    "font_before": 27,
+    "font_after": 26
+  },
+  {
+    "page": 8,
+    "id": "text_0b201578cf5c",
+    "text": "Select state in its own context",
+    "font_before": 20,
+    "font_after": 19
+  },
+  {
+    "page": 8,
+    "id": "text_edd019c00c8a",
+    "text": "Sample map and media textures",
+    "font_before": 22,
+    "font_after": 18
+  },
+  {
+    "page": 8,
+    "id": "text_79ccba04a77f",
+    "text": "Map background",
+    "font_before": 23,
+    "font_after": 20
+  },
+  {
+    "page": 8,
+    "id": "text_0b236e733cf6",
+    "text": "Media: top right",
+    "font_before": 23,
+    "font_after": 21
+  },
+  {
+    "page": 8,
+    "id": "text_367b5fa1e578",
+    "text": "Composite output buffer",
+    "font_before": 26,
+    "font_after": 21
+  },
+  {
+    "page": 8,
+    "id": "text_2cce7b174db0",
+    "text": "Display output → screen",
+    "font_before": 24,
+    "font_after": 21
+  },
+  {
+    "page": 8,
+    "id": "text_e5df860cead8",
+    "text": "Targets top-right media app",
+    "font_before": 24,
+    "font_after": 19
+  },
+  {
+    "page": 8,
+    "id": "text_7bccda3d3ba3",
+    "text": "Input event → media app → update state and redraw the next frame",
+    "font_before": 24,
+    "font_after": 22
+  },
+  {
+    "page": 9,
+    "id": "text_02436e64999f",
+    "text": "Pass 3D work to the graphics implementation",
+    "font_before": 23,
+    "font_after": 20
+  },
+  {
+    "page": 9,
+    "id": "text_2036bceb7ae4",
+    "text": "Request",
+    "font_before": 23,
+    "font_after": 18
+  },
+  {
+    "page": 9,
+    "id": "text_bf254f5f0a62",
+    "text": "virtio-gpu kernel driver",
+    "font_before": 26,
+    "font_after": 20
+  },
+  {
+    "page": 9,
+    "id": "text_a01e58c465f5",
+    "text": "Kernel driver inside the VM",
+    "font_before": 23,
+    "font_after": 18
+  },
+  {
+    "page": 9,
+    "id": "text_82bcf40bcf1c",
+    "text": "Send device requests",
+    "font_before": 23,
+    "font_after": 22
+  },
+  {
+    "page": 9,
+    "id": "text_0b96aeb0bf62",
+    "text": "Request",
+    "font_before": 23,
+    "font_after": 20
+  },
+  {
+    "page": 9,
+    "id": "text_b2c8eebc2261",
+    "text": "Device backend on the host",
+    "font_before": 25,
+    "font_after": 22
+  },
+  {
+    "page": 9,
+    "id": "text_bd64a0154864",
+    "text": "Device side → proxy",
+    "font_before": 23,
+    "font_after": 20
+  },
+  {
+    "page": 9,
+    "id": "text_72214275248b",
+    "text": "Sender user space",
+    "font_before": 23,
+    "font_after": 22
+  },
+  {
+    "page": 9,
+    "id": "text_a0a5b649b537",
+    "text": "Read device requests",
+    "font_before": 23,
+    "font_after": 20
+  },
+  {
+    "page": 9,
+    "id": "text_1bad1471972e",
+    "text": "The same device requests",
+    "font_before": 23,
+    "font_after": 20
+  },
+  {
+    "page": 9,
+    "id": "text_8abe6607da06",
+    "text": "use a different backend",
+    "font_before": 23,
+    "font_after": 22
+  },
+  {
+    "page": 10,
+    "id": "text_78d8f68d1aba",
+    "text": "Weston → DRM/KMS → screen",
+    "font_before": 22,
+    "font_after": 21
+  },
+  {
+    "page": 11,
+    "id": "text_072b5737ba72",
+    "text": "JSON: nodes, screens, apps, and launch methods",
+    "font_before": 23,
+    "font_after": 18
+  },
+  {
+    "page": 11,
+    "id": "text_86aaef159c85",
+    "text": "Operations: start, move, resize, and stop",
+    "font_before": 23,
+    "font_after": 22
+  },
+  {
+    "page": 11,
+    "id": "text_ac3b451111e2",
+    "text": "Lifecycle: which programs to start or stop, and where",
+    "font_before": 24,
+    "font_after": 18
+  },
+  {
+    "page": 11,
+    "id": "text_c0819b62ea97",
+    "text": "Plan the app and RVGPU modules on each node",
+    "font_before": 23,
+    "font_after": 21
+  },
+  {
+    "page": 11,
+    "id": "text_dfb64ea186c7",
+    "text": "App left half",
+    "font_before": 23,
+    "font_after": 22
+  },
+  {
+    "page": 11,
+    "id": "text_e1169414af33",
+    "text": "Receive the launch plan and prepare the app environment",
+    "font_before": 23,
+    "font_after": 19
+  },
+  {
+    "page": 12,
+    "id": "text_ac336711669e",
+    "text": "One rvgpu-renderer on the receiver | One worker per connection, one shared receiver composition program",
+    "font_before": 26,
+    "font_after": 25
+  },
+  {
+    "page": 12,
+    "id": "text_43d6fd3c8a9e",
+    "text": "Commands + resource data",
+    "font_before": 23,
+    "font_after": 20
+  },
+  {
+    "page": 12,
+    "id": "text_ea3783c4b7ff",
+    "text": "Commands + resource data",
+    "font_before": 23,
+    "font_after": 20
+  },
+  {
+    "page": 12,
+    "id": "text_59c64c07e3cf",
+    "text": "Shared App A image",
+    "font_before": 22,
+    "font_after": 18
+  },
+  {
+    "page": 12,
+    "id": "text_65aad503070b",
+    "text": "Shared App B image",
+    "font_before": 22,
+    "font_after": 18
+  },
+  {
+    "page": 12,
+    "id": "text_3bc8965bbbb1",
+    "text": "shared buffer",
+    "font_before": 22,
+    "font_after": 20
+  },
+  {
+    "page": 12,
+    "id": "text_c587e6d03ddf",
+    "text": "Wait for fence",
+    "font_before": 22,
+    "font_after": 19
+  },
+  {
+    "page": 12,
+    "id": "text_2767509bcbe2",
+    "text": "Notify on finish",
+    "font_before": 22,
+    "font_after": 18
+  },
+  {
+    "page": 12,
+    "id": "text_70b43839b8a4",
+    "text": "Source / destination rectangles",
+    "font_before": 23,
+    "font_after": 18
+  },
+  {
+    "page": 12,
+    "id": "text_9953445a487f",
+    "text": "Sends one output window to the local display system",
+    "font_before": 24,
+    "font_after": 22
+  },
+  {
+    "page": 13,
+    "id": "text_a9199c0b89d4",
+    "text": "Submits content and state",
+    "font_before": 26,
+    "font_after": 20
+  },
+  {
+    "page": 13,
+    "id": "text_8e77c210ac68",
+    "text": "Receives settings and input",
+    "font_before": 23,
+    "font_after": 21
+  },
+  {
+    "page": 13,
+    "id": "text_fb8ce1193460",
+    "text": "Texture for the app's image",
+    "font_before": 26,
+    "font_after": 18
+  },
+  {
+    "page": 13,
+    "id": "text_58df62d27252",
+    "text": "Import",
+    "font_before": 22,
+    "font_after": 18
+  },
+  {
+    "page": 13,
+    "id": "text_09cfe88c52a9",
+    "text": "Sample",
+    "font_before": 24,
+    "font_after": 23
+  },
+  {
+    "page": 13,
+    "id": "text_5618a5d6cf07",
+    "text": "wlproxy composite output",
+    "font_before": 26,
+    "font_after": 24
+  },
+  {
+    "page": 13,
+    "id": "text_25c7f798001b",
+    "text": "Writes a separate image",
+    "font_before": 23,
+    "font_after": 19
+  },
+  {
+    "page": 13,
+    "id": "text_de5d888906d6",
+    "text": "Selects the resource for this composite result",
+    "font_before": 23,
+    "font_after": 18
+  },
+  {
+    "page": 13,
+    "id": "text_1044b0103ae4",
+    "text": "Renders and composites",
+    "font_before": 23,
+    "font_after": 19
+  },
+  {
+    "page": 13,
+    "id": "text_4657900be3ec",
+    "text": "GL work",
+    "font_before": 22,
+    "font_after": 21
+  },
+  {
+    "page": 14,
+    "id": "text_5b0da9df8cb2",
+    "text": "Encodes VirGL commands and submits through DRM",
+    "font_before": 23,
+    "font_after": 19
+  },
+  {
+    "page": 14,
+    "id": "text_7740de949a5e",
+    "text": "Memory shared by sender driver and proxy",
+    "font_before": 23,
+    "font_after": 21
+  },
+  {
+    "page": 14,
+    "id": "text_a3f6f0db74fd",
+    "text": "Sends commands, writes back replies and completion",
+    "font_before": 23,
+    "font_after": 19
+  },
+  {
+    "page": 14,
+    "id": "text_ccf754192363",
+    "text": "Image resources on the receiver",
+    "font_before": 26,
+    "font_after": 19
+  },
+  {
+    "page": 14,
+    "id": "text_66163fa1143e",
+    "text": "GPU writes pixels",
+    "font_before": 23,
+    "font_after": 19
+  },
+  {
+    "page": 14,
+    "id": "text_9695e9e2e199",
+    "text": "Renderer uses virtual output settings",
+    "font_before": 24,
+    "font_after": 22
+  },
+  {
+    "page": 14,
+    "id": "text_fa5a9c54a861",
+    "text": "to select resources and composite locally",
+    "font_before": 24,
+    "font_after": 19
+  },
+  {
+    "page": 14,
+    "id": "text_821990c60115",
+    "text": "Outbound: GPU commands, resource content, and virtual output updates",
+    "font_before": 25,
+    "font_after": 24
+  },
+  {
+    "page": 14,
+    "id": "text_3c64b02632ca",
+    "text": "Reply to device requests",
+    "font_before": 23,
+    "font_after": 22
+  },
+  {
+    "page": 15,
+    "id": "text_fc005d568942",
+    "text": "Each app's sender components",
+    "font_before": 28,
+    "font_after": 27
+  },
+  {
+    "page": 15,
+    "id": "text_c532d22868a2",
+    "text": "Each app's sender components",
+    "font_before": 28,
+    "font_after": 27
+  },
+  {
+    "page": 15,
+    "id": "text_2099cc0234ec",
+    "text": "Shared composition program + local GPU",
+    "font_before": 24,
+    "font_after": 20
+  },
+  {
+    "page": 15,
+    "id": "text_54d8ceec34fa",
+    "text": "Shared composition program + local GPU",
+    "font_before": 24,
+    "font_after": 20
+  },
+  {
+    "page": 17,
+    "id": "text_30fabfc6b796",
+    "text": "VM3 / VM4: handle remote drawing and composition",
+    "font_before": 28,
+    "font_after": 26
+  },
+  {
+    "page": 18,
+    "id": "text_abc7925df278",
+    "text": "Weston → DRM/KMS → screen",
+    "font_before": 22,
+    "font_after": 21
+  },
+  {
+    "page": 18,
+    "id": "text_49db3a6b7464",
+    "text": "App: selects a region and fills it with color",
+    "font_before": 26,
+    "font_after": 25
+  },
+  {
+    "page": 18,
+    "id": "text_cc67c3212e8e",
+    "text": "Have the receiver update the app's image",
+    "font_before": 26,
+    "font_after": 25
+  },
+  {
+    "page": 19,
+    "id": "text_3b9ddf416375",
+    "text": "Weston → DRM/KMS → screen",
+    "font_before": 22,
+    "font_after": 21
+  },
+  {
+    "page": 19,
+    "id": "text_3db6f1f76acd",
+    "text": "Turn a partial clear into rectangle drawing",
+    "font_before": 26,
+    "font_after": 25
+  },
+  {
+    "page": 19,
+    "id": "text_256359485c48",
+    "text": "Prepare commands and request execution",
+    "font_before": 26,
+    "font_after": 24
+  },
+  {
+    "page": 20,
+    "id": "text_77ed729d2264",
+    "text": "Weston → DRM/KMS → screen",
+    "font_before": 22,
+    "font_after": 21
+  },
+  {
+    "page": 20,
+    "id": "text_3065500c4489",
+    "text": "Mesa: submits commands and referenced resources",
+    "font_before": 22,
+    "font_after": 21
+  },
+  {
+    "page": 20,
+    "id": "text_b8325c52d39e",
+    "text": "Kernel: checks resources and synchronizes submission",
+    "font_before": 22,
+    "font_after": 20
+  },
+  {
+    "page": 20,
+    "id": "text_4210be002549",
+    "text": "ctx_id and VirGL commands: included in the request",
+    "font_before": 22,
+    "font_after": 21
+  },
+  {
+    "page": 21,
+    "id": "text_9b7f63ddc472",
+    "text": "Weston → DRM/KMS → screen",
+    "font_before": 22,
+    "font_after": 21
+  },
+  {
+    "page": 21,
+    "id": "text_324388c6fb0b",
+    "text": "Use IDs to find drawing state and images",
+    "font_before": 26,
+    "font_after": 25
+  },
+  {
+    "page": 21,
+    "id": "text_6c4bc605fe61",
+    "text": "GPU: updates image resources on the receiver",
+    "font_before": 26,
+    "font_after": 22
+  },
+  {
+    "page": 22,
+    "id": "text_5e63eaf0a77e",
+    "text": "Weston → DRM/KMS → screen",
+    "font_before": 22,
+    "font_after": 21
+  },
+  {
+    "page": 22,
+    "id": "text_b9e91ff539ec",
+    "text": "swap: submits drawing and a window update",
+    "font_before": 26,
+    "font_after": 23
+  },
+  {
+    "page": 22,
+    "id": "text_c0c1033f505b",
+    "text": "DMA-BUF: describes the image to submit",
+    "font_before": 26,
+    "font_after": 25
+  },
+  {
+    "page": 23,
+    "id": "text_67385b2f24a7",
+    "text": "Local buffer reference",
+    "font_before": 23,
+    "font_after": 19
+  },
+  {
+    "page": 23,
+    "id": "text_cdc72cd5bb6f",
+    "text": "EGLImage and texture refer to the same pixels",
+    "font_before": 24,
+    "font_after": 21
+  },
+  {
+    "page": 23,
+    "id": "text_47d5b6292e37",
+    "text": "Makes the texture refer to the submitted image",
+    "font_before": 25,
+    "font_after": 19
+  },
+  {
+    "page": 23,
+    "id": "text_d25951991a70",
+    "text": "ImageTarget: Makes the texture refer to the image",
+    "font_before": 23,
+    "font_after": 19
+  },
+  {
+    "page": 23,
+    "id": "text_69d0ac7d8586",
+    "text": "GL commands read the same remote image",
+    "font_before": 23,
+    "font_after": 21
+  },
+  {
+    "page": 24,
+    "id": "text_49d6a82bef5d",
+    "text": "Weston → DRM/KMS → screen",
+    "font_before": 22,
+    "font_after": 21
+  },
+  {
+    "page": 24,
+    "id": "text_c9cf2be74274",
+    "text": "Produces wlproxy output on the receiver",
+    "font_before": 26,
+    "font_after": 25
+  },
+  {
+    "page": 25,
+    "id": "text_fcac720a5d58",
+    "text": "Weston → DRM/KMS → screen",
+    "font_before": 22,
+    "font_after": 21
+  },
+  {
+    "page": 25,
+    "id": "text_ddb4e2e80067",
+    "text": "Sets the buffer as the virtual display source",
+    "font_before": 26,
+    "font_after": 24
+  },
+  {
+    "page": 26,
+    "id": "text_d61d6cb4292b",
+    "text": "Weston → DRM/KMS → screen",
+    "font_before": 22,
+    "font_after": 21
+  },
+  {
+    "page": 26,
+    "id": "text_655eb4d82e5d",
+    "text": "SET_SCANOUT: Selects the output's image",
+    "font_before": 26,
+    "font_after": 24
+  },
+  {
+    "page": 26,
+    "id": "text_b97d9942f4b6",
+    "text": "RESOURCE_FLUSH: Reports a content update",
+    "font_before": 26,
+    "font_after": 22
+  },
+  {
+    "page": 27,
+    "id": "text_3fda9ea4ef5a",
+    "text": "Weston → DRM/KMS → screen",
+    "font_before": 22,
+    "font_after": 21
+  },
+  {
+    "page": 27,
+    "id": "text_79e072e0bb02",
+    "text": "Composition program: Allocates a buffer, sends its FD",
+    "font_before": 22,
+    "font_after": 21
+  },
+  {
+    "page": 27,
+    "id": "text_b1e45224c417",
+    "text": "Hardware sharing: Copies the updated image",
+    "font_before": 26,
+    "font_after": 23
+  },
+  {
+    "page": 27,
+    "id": "text_e77486401e8f",
+    "text": "Completion notification: Identifies a ready source",
+    "font_before": 26,
+    "font_after": 21
+  },
+  {
+    "page": 28,
+    "id": "text_c29c038756e3",
+    "text": "Weston → DRM/KMS → screen",
+    "font_before": 22,
+    "font_after": 21
+  },
+  {
+    "page": 28,
+    "id": "text_3c6d0e46b1aa",
+    "text": "DDFW master: Prepares the overall layout",
+    "font_before": 26,
+    "font_after": 25
+  },
+  {
+    "page": 28,
+    "id": "text_072dd8ce053a",
+    "text": "DDFW worker: Calculates local rectangles",
+    "font_before": 26,
+    "font_after": 25
+  },
+  {
+    "page": 28,
+    "id": "text_409e0679dff9",
+    "text": "layout socket: Passes layout to the composition program",
+    "font_before": 22,
+    "font_after": 20
+  },
+  {
+    "page": 28,
+    "id": "text_23c3689c5b5f",
+    "text": "Receiver composition program: Saves the layout",
+    "font_before": 26,
+    "font_after": 21
+  },
+  {
+    "page": 29,
+    "id": "text_3638504f1614",
+    "text": "Weston → DRM/KMS → screen",
+    "font_before": 22,
+    "font_after": 21
+  },
+  {
+    "page": 29,
+    "id": "text_d41e83b18606",
+    "text": "Gets source images handed over by the worker",
+    "font_before": 26,
+    "font_after": 22
+  },
+  {
+    "page": 29,
+    "id": "text_6023eb5456d2",
+    "text": "Reads the layout already provided by DDFW",
+    "font_before": 26,
+    "font_after": 24
+  },
+  {
+    "page": 30,
+    "id": "text_f329976c4083",
+    "text": "Weston → DRM/KMS → screen",
+    "font_before": 22,
+    "font_after": 21
+  },
+  {
+    "page": 30,
+    "id": "text_1c19b29ca202",
+    "text": "Receiver composition program: Submits the image",
+    "font_before": 26,
+    "font_after": 20
+  },
+  {
+    "page": 30,
+    "id": "text_bb1655b000ba",
+    "text": "Local Wayland compositor: Receives the image",
+    "font_before": 26,
+    "font_after": 22
+  },
+  {
+    "page": 30,
+    "id": "text_d1041fa769d7",
+    "text": "The RVGPU composition program is a Wayland client",
+    "font_before": 22,
+    "font_after": 21
+  },
+  {
+    "page": 30,
+    "id": "text_6077b9af62e0",
+    "text": "Display backend: Sends the image to the screen",
+    "font_before": 26,
+    "font_after": 21
+  },
+  {
+    "page": 31,
+    "id": "text_7e7a4bb0ab2f",
+    "text": "Mesa encodes commands and sends them to the receiver",
+    "font_before": 24,
+    "font_after": 18
+  },
+  {
+    "page": 31,
+    "id": "text_ca525f2c1767",
+    "text": "2 The app submits a window update",
+    "font_before": 28,
+    "font_after": 27
+  },
+  {
+    "page": 31,
+    "id": "text_715e65d6e9e9",
+    "text": "EGL / Wayland submits the image reference",
+    "font_before": 24,
+    "font_after": 23
+  },
+  {
+    "page": 31,
+    "id": "text_0ca6f05b28d9",
+    "text": "4 Selects the virtual output's image",
+    "font_before": 28,
+    "font_after": 27
+  },
+  {
+    "page": 31,
+    "id": "text_e374a809f60a",
+    "text": "RVGPU sends settings and update notifications",
+    "font_before": 24,
+    "font_after": 22
+  },
+  {
+    "page": 31,
+    "id": "text_7218dc6fbb8c",
+    "text": "The composition program draws using the DDFW layout",
+    "font_before": 24,
+    "font_after": 18
+  },
+  {
+    "page": 31,
+    "id": "text_e3759e288f2c",
+    "text": "6 Submits to the local window system",
+    "font_before": 28,
+    "font_after": 25
+  },
+  {
+    "page": 32,
+    "id": "text_eb6adcc15fd8",
+    "text": "Weston → DRM/KMS → screen",
+    "font_before": 22,
+    "font_after": 21
+  },
+  {
+    "page": 33,
+    "id": "text_8eaf07a7f62f",
+    "text": "The app uses GL to update its window image",
+    "font_before": 24,
+    "font_after": 21
+  },
+  {
+    "page": 33,
+    "id": "text_06b9faf98600",
+    "text": "Submits the image and state through Wayland",
+    "font_before": 24,
+    "font_after": 20
+  },
+  {
+    "page": 33,
+    "id": "text_6f234c591776",
+    "text": "The receiver GPU executes the drawing work",
+    "font_before": 24,
+    "font_after": 21
+  },
+  {
+    "page": 33,
+    "id": "text_b1b94bdc9b39",
+    "text": "DDFW sets the display position and size",
+    "font_before": 24,
+    "font_after": 23
+  },
+  {
+    "page": 33,
+    "id": "text_09317675458c",
+    "text": "Submits composite output to the window system",
+    "font_before": 24,
+    "font_after": 19
+  }
+]

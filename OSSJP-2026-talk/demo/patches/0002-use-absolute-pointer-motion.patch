@@ -1,0 +1,57 @@
+--- a/src/rvgpu-renderer/compositor/rvgpu-compositor.c
++++ b/src/rvgpu-renderer/compositor/rvgpu-compositor.c
+@@ -2348,8 +2348,6 @@
+ 	FILE *input_stream = fdopen(command_socket, "w");
+ 	setvbuf(input_stream, NULL, _IOFBF, BUFSIZ);
+ 	struct rvgpu_input_state *in = rvgpu_in_init(input_stream);
+-	static double pointer_pos_x;
+-	static double pointer_pos_y;
+ 
+ 	struct pollfd pfd = { .fd = server_rvgpu_fd, .events = POLLIN };
+ 	while (1) {
+@@ -2434,41 +2432,18 @@
+ 				rvgpu_in_clear(in, RVGPU_INPUT_TOUCH);
+ 				break;
+ 			case RVGPU_POINTER_ENTER_EVENT_ID:
+-				pointer_pos_x = x;
+-				pointer_pos_y = y;
++			case RVGPU_POINTER_MOTION_EVENT_ID: {
+ 				struct rvgpu_input_event evs[] = {
+-					{ EV_ABS, ABS_X, pointer_pos_x },
+-					{ EV_ABS, ABS_Y, pointer_pos_y },
++					{ EV_ABS, ABS_X, x },
++					{ EV_ABS, ABS_Y, y },
+ 				};
+ 				rvgpu_in_events(in, RVGPU_INPUT_MOUSE_ABS, evs,
+ 						2);
+ 				rvgpu_in_send(in, RVGPU_INPUT_MOUSE_ABS);
+ 				break;
++			}
+ 			case RVGPU_POINTER_LEAVE_EVENT_ID:
+ 				break;
+-			case RVGPU_POINTER_MOTION_EVENT_ID: {
+-				int relative_x = x - pointer_pos_x;
+-				int relative_y = y - pointer_pos_y;
+-				pointer_pos_x += relative_x;
+-				pointer_pos_y += relative_y;
+-
+-				struct rvgpu_input_event evs[] = {
+-					{ EV_REL, REL_X, relative_x },
+-					{ EV_REL, REL_Y, relative_y },
+-				};
+-				if (relative_x == 0) {
+-					rvgpu_in_events(in, RVGPU_INPUT_MOUSE,
+-							&evs[1], 1);
+-				} else if (relative_y == 0) {
+-					rvgpu_in_events(in, RVGPU_INPUT_MOUSE,
+-							&evs[0], 1);
+-				} else {
+-					rvgpu_in_events(in, RVGPU_INPUT_MOUSE,
+-							evs, 2);
+-				}
+-				rvgpu_in_send(in, RVGPU_INPUT_MOUSE);
+-				break;
+-			}
+ 			case RVGPU_POINTER_BUTTON_EVENT_ID: {
+ 				struct rvgpu_input_event evs[] = {
+ 					{ EV_KEY, (uint16_t)key,

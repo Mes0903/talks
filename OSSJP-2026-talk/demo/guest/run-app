@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ $# != 1 || ( $1 != trace-a && $1 != trace-b ) ]]; then
+    echo 'Usage: run-app trace-a|trace-b' >&2
+    exit 2
+fi
+
+app_name=$1
+export XDG_RUNTIME_DIR=/run/user/1000
+
+exec /opt/uhmi-lab/bin/trace-app \
+    --app-name "$app_name" \
+    --vm-name "$(hostname)" \
+    --run-id ossjp-demo \
+    --control-socket "$XDG_RUNTIME_DIR/$app_name.sock" \
+    --paused
