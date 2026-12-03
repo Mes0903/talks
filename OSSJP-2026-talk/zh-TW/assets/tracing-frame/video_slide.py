@@ -2,8 +2,8 @@
 
 LOGICAL_PAGE = 107
 TITLE = 'Demo 錄影：跨螢幕顯示'
-VIDEO = '../assets/demo/four-vm-demo.mp4'
-POSTER = '../assets/demo/four-vm-demo-poster.jpg'
+VIDEO = 'assets/demo/four-vm-demo.mp4'
+POSTER = 'assets/demo/four-vm-demo-poster.jpg'
 
 
 def manifest_entry(page):

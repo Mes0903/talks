@@ -52,6 +52,13 @@ if 110 not in seconds:
     seconds[110] = 90
     for logical in (101, 8, 109, 28, 16, 17):
         seconds[logical] -= 15
+if 28 in seconds and 28 not in order:
+    # Keep the two architecture pages' planning budget on their merged page.
+    seconds[9] += seconds.pop(28)
+if 111 in order and 111 not in seconds:
+    # Split the retained closing budget with the moved follow-up topics.
+    seconds[111] = seconds[29] * 3 // 5
+    seconds[29] -= seconds[111]
 source = (ROOT / 'ossjp-2026-opengl-frame-transcript.md').read_text()
 sections = list(re.finditer(r'^## (\d+)｜([^\n]+)\n+(.*?)(?=^## |\Z)',
                             source, re.M | re.S))

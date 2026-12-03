@@ -2,9 +2,9 @@
   "talk_seconds": 2165,
   "qa_seconds": 180,
   "coscup_35_minute_reference_nonspace": 15979,
-  "spoken_nonspace": 14997,
-  "spoken_cjk": 9090,
-  "spoken_latin_tokens": 961,
+  "spoken_nonspace": 12992,
+  "spoken_cjk": 7882,
+  "spoken_latin_tokens": 832,
   "slides": [
     {
       "page": 1,
@@ -26,36 +26,44 @@
       "page": 3,
       "logical_page": 3,
       "seconds": 75,
-      "nonspace": 1570,
-      "cjk": 883,
-      "latin_tokens": 116
+      "nonspace": 1119,
+      "cjk": 609,
+      "latin_tokens": 84
     },
     {
       "page": 4,
       "logical_page": 103,
       "seconds": 60,
-      "nonspace": 673,
-      "cjk": 367,
-      "latin_tokens": 43
+      "nonspace": 529,
+      "cjk": 266,
+      "latin_tokens": 37
     },
     {
       "page": 5,
       "logical_page": 104,
       "seconds": 70,
-      "nonspace": 331,
-      "cjk": 200,
-      "latin_tokens": 18
+      "nonspace": 334,
+      "cjk": 218,
+      "latin_tokens": 17
     },
     {
       "page": 6,
       "logical_page": 101,
       "seconds": 50,
-      "nonspace": 851,
-      "cjk": 501,
-      "latin_tokens": 58
+      "nonspace": 349,
+      "cjk": 204,
+      "latin_tokens": 24
     },
     {
       "page": 7,
+      "logical_page": 110,
+      "seconds": 90,
+      "nonspace": 537,
+      "cjk": 311,
+      "latin_tokens": 35
+    },
+    {
+      "page": 8,
       "logical_page": 102,
       "seconds": 55,
       "nonspace": 755,
@@ -63,65 +71,49 @@
       "latin_tokens": 61
     },
     {
-      "page": 8,
+      "page": 9,
       "logical_page": 10,
       "seconds": 100,
-      "nonspace": 979,
-      "cjk": 668,
-      "latin_tokens": 51
-    },
-    {
-      "page": 9,
-      "logical_page": 110,
-      "seconds": 90,
-      "nonspace": 615,
-      "cjk": 375,
-      "latin_tokens": 40
+      "nonspace": 619,
+      "cjk": 412,
+      "latin_tokens": 34
     },
     {
       "page": 10,
       "logical_page": 8,
       "seconds": 35,
-      "nonspace": 895,
-      "cjk": 504,
-      "latin_tokens": 61
+      "nonspace": 540,
+      "cjk": 366,
+      "latin_tokens": 27
     },
     {
       "page": 11,
-      "logical_page": 9,
-      "seconds": 40,
-      "nonspace": 436,
-      "cjk": 239,
-      "latin_tokens": 42
-    },
-    {
-      "page": 12,
       "logical_page": 107,
       "seconds": 65,
-      "nonspace": 95,
-      "cjk": 56,
-      "latin_tokens": 9,
+      "nonspace": 117,
+      "cjk": 75,
+      "latin_tokens": 10,
       "planned_narration_seconds": 25,
       "planned_video_seconds": 15
     },
     {
-      "page": 13,
-      "logical_page": 28,
-      "seconds": 45,
-      "nonspace": 394,
-      "cjk": 230,
-      "latin_tokens": 35
+      "page": 12,
+      "logical_page": 9,
+      "seconds": 85,
+      "nonspace": 605,
+      "cjk": 334,
+      "latin_tokens": 56
     },
     {
-      "page": 14,
+      "page": 13,
       "logical_page": 12,
       "seconds": 100,
-      "nonspace": 366,
-      "cjk": 246,
+      "nonspace": 367,
+      "cjk": 247,
       "latin_tokens": 25
     },
     {
-      "page": 15,
+      "page": 14,
       "logical_page": 13,
       "seconds": 75,
       "nonspace": 339,
@@ -129,7 +121,7 @@
       "latin_tokens": 19
     },
     {
-      "page": 16,
+      "page": 15,
       "logical_page": 14,
       "seconds": 80,
       "nonspace": 214,
@@ -137,15 +129,15 @@
       "latin_tokens": 10
     },
     {
-      "page": 17,
+      "page": 16,
       "logical_page": 109,
       "seconds": 45,
-      "nonspace": 280,
-      "cjk": 187,
+      "nonspace": 281,
+      "cjk": 188,
       "latin_tokens": 14
     },
     {
-      "page": 18,
+      "page": 17,
       "logical_page": 15,
       "seconds": 75,
       "nonspace": 337,
@@ -153,15 +145,15 @@
       "latin_tokens": 20
     },
     {
-      "page": 19,
+      "page": 18,
       "logical_page": 16,
       "seconds": 115,
-      "nonspace": 581,
-      "cjk": 295,
+      "nonspace": 588,
+      "cjk": 302,
       "latin_tokens": 47
     },
     {
-      "page": 20,
+      "page": 19,
       "logical_page": 17,
       "seconds": 105,
       "nonspace": 284,
@@ -169,15 +161,15 @@
       "latin_tokens": 23
     },
     {
-      "page": 21,
+      "page": 20,
       "logical_page": 108,
       "seconds": 60,
-      "nonspace": 366,
-      "cjk": 189,
+      "nonspace": 367,
+      "cjk": 190,
       "latin_tokens": 26
     },
     {
-      "page": 22,
+      "page": 21,
       "logical_page": 18,
       "seconds": 80,
       "nonspace": 341,
@@ -185,7 +177,7 @@
       "latin_tokens": 22
     },
     {
-      "page": 23,
+      "page": 22,
       "logical_page": 19,
       "seconds": 105,
       "nonspace": 649,
@@ -193,7 +185,7 @@
       "latin_tokens": 40
     },
     {
-      "page": 24,
+      "page": 23,
       "logical_page": 20,
       "seconds": 80,
       "nonspace": 407,
@@ -201,39 +193,39 @@
       "latin_tokens": 11
     },
     {
-      "page": 25,
+      "page": 24,
       "logical_page": 6,
       "seconds": 65,
-      "nonspace": 286,
-      "cjk": 177,
-      "latin_tokens": 20
+      "nonspace": 356,
+      "cjk": 181,
+      "latin_tokens": 40
     },
     {
-      "page": 26,
+      "page": 25,
       "logical_page": 21,
       "seconds": 75,
-      "nonspace": 550,
-      "cjk": 376,
+      "nonspace": 551,
+      "cjk": 378,
       "latin_tokens": 27
     },
     {
-      "page": 27,
+      "page": 26,
       "logical_page": 5,
       "seconds": 65,
-      "nonspace": 375,
-      "cjk": 291,
+      "nonspace": 376,
+      "cjk": 292,
       "latin_tokens": 14
     },
     {
-      "page": 28,
+      "page": 27,
       "logical_page": 23,
       "seconds": 80,
-      "nonspace": 179,
-      "cjk": 142,
+      "nonspace": 178,
+      "cjk": 141,
       "latin_tokens": 6
     },
     {
-      "page": 29,
+      "page": 28,
       "logical_page": 22,
       "seconds": 85,
       "nonspace": 379,
@@ -241,7 +233,7 @@
       "latin_tokens": 22
     },
     {
-      "page": 30,
+      "page": 29,
       "logical_page": 24,
       "seconds": 75,
       "nonspace": 214,
@@ -249,12 +241,20 @@
       "latin_tokens": 13
     },
     {
-      "page": 31,
+      "page": 30,
       "logical_page": 29,
-      "seconds": 25,
-      "nonspace": 732,
-      "cjk": 444,
-      "latin_tokens": 47
+      "seconds": 10,
+      "nonspace": 303,
+      "cjk": 227,
+      "latin_tokens": 12
+    },
+    {
+      "page": 31,
+      "logical_page": 111,
+      "seconds": 15,
+      "nonspace": 433,
+      "cjk": 221,
+      "latin_tokens": 35
     },
     {
       "page": 32,

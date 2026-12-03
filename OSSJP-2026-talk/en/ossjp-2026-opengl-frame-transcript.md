@@ -237,7 +237,7 @@ The DDFW master stores the overall layout. The DDFW workers on the nodes follow 
 
 ## 16｜Demo recording: displaying across two screens
 
-[![Demo recording: displaying across two screens](../assets/demo/four-vm-demo-poster.jpg)](../assets/demo/four-vm-demo.mp4)
+[![Demo recording: displaying across two screens](assets/demo/four-vm-demo-poster.jpg)](assets/demo/four-vm-demo.mp4)
 
 Let's watch the demo recording. The two QEMU windows at the top show the display output from VM3 and VM4. The middle row shows the renderer terminals on those two receivers. The bottom row shows the app terminals on VM1 and VM2. In the recording, you can see both apps cross the boundary between the screens.
 

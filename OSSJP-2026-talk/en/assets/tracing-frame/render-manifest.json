@@ -3743,8 +3743,8 @@
     "logical_page": 107,
     "title": "Demo recording: displaying across two screens",
     "kind": "video",
-    "video": "../assets/demo/four-vm-demo.mp4",
-    "poster": "../assets/demo/four-vm-demo-poster.jpg",
+    "video": "assets/demo/four-vm-demo.mp4",
+    "poster": "assets/demo/four-vm-demo-poster.jpg",
     "elements": 0,
     "text_bounds": []
   },

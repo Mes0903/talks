@@ -12,12 +12,14 @@ import import_diagram
 import component_core
 import component_sender
 import virtio_intro
+import demo_architecture
+import further_reading
 
 OUT = Path(__file__).resolve().parent
 TITLES={
 1: "Tracing an OpenGL Frame Through AGL's Remote VirtIO-GPU Stack",
 8: 'App、wlproxy 與接收端如何合作',
-9: '四台 VM：兩個 App、兩個接收端、兩張螢幕',
+9: demo_architecture.TITLE,
 10: 'App、OpenGL 與 Wayland 如何合作',
 12: '步驟 1｜App 用自己的 context 更新影像',
 13: '步驟 2｜Mesa 將 GL 工作編成 VirGL 命令',
@@ -33,7 +35,6 @@ TITLES={
 23: '步驟 11｜DDFW 提供各接收端的布局',
 24: '步驟 13｜接收端將合成影像交給當地 Wayland',
 26: '一幀如何完成繪圖、合成與顯示',
-28: '把原生 RVGPU 架構放進四台 QEMU',
 29: '回到完整路徑：繪圖、合成與顯示',
 30: 'Q&A',
 }
@@ -188,32 +189,6 @@ def cover():
     return d.save()
 
 
-def deployment():
-    d=Slide(9,TITLES[9])
-    for i,(x,title,app) in enumerate([(65,'VM1｜Sender','App A'),(935,'VM2｜Sender','App B')]):
-        d.box(x,165,800,300,kind='zone')
-        d.text(title,x+22,183,750,size=30,bold=True)
-        d.card(x+25,245,250,170,app,['Wayland / EGL','App log / SSH'],kind='app')
-        d.card(x+325,245,450,170,'每個 App 的傳送組',['rvgpu-wlproxy + Mesa','virtio-gpu + loopback + proxy'],kind='wlproxy')
-        d.arrow([(x+275,320),(x+325,320)],kind='wayland')
-        d.text('①',x+283,280,34,size=25,color=C['wayland'][0],align='center')
-    for x,title,extent in [(65,'VM3｜Receiver','x = 0–959'),(935,'VM4｜Receiver','x = 960–1919')]:
-        d.box(x,600,800,300,kind='zone')
-        d.text(title,x+22,618,750,size=30,bold=True)
-        d.card(x+25,685,420,170,'③ rvgpu-renderer',['兩路 App 的連線 worker','共用合成程式＋當地 GPU'],kind='rvgpu')
-        d.card(x+490,685,285,170,'Weston / 螢幕',[('960 × 540',27),(extent,24)],kind='wayland',rounded=False)
-        d.arrow([(x+445,760),(x+490,760)],kind='wayland')
-        d.text('④',x+450.5,720,34,size=25,color=C['wayland'][0],align='center')
-    d.arrow([(625,465),(625,525),(420,525),(420,685)],kind='rvgpu',width=4)
-    d.arrow([(625,525),(1290,525),(1290,685)],kind='rvgpu',width=4)
-    d.arrow([(1515,465),(1515,553),(490,553),(490,685)],kind='rvgpu',width=4)
-    d.arrow([(1515,553),(1360,553),(1360,685)],kind='rvgpu',width=4)
-    d.text('② 兩路 App 的 GPU 命令與資源，同時送到兩個接收端',410,478,1140,size=25,align='center')
-    d.box(270,930,1260,48,kind='ddfw')
-    d.text('⑤ DDFW master 在 VM1；各 VM 的 DDFW worker 執行生命週期與布局操作',292,938.4,1216,size=24,align='center')
-    return d.save()
-
-
 def rendering_display():
     d=Slide(10,TITLES[10])
     d.text('Rendering｜App 畫出各自的內容',65,125,685,size=29,bold=True,
@@ -315,28 +290,6 @@ def sequence():
     return d.save()
 
 
-def qemu():
-    d=Slide(28,TITLES[28])
-    d.box(65,155,790,710,kind='kernel')
-    d.text('VM1 / VM2｜Sender',90,175,740,size=32,bold=True)
-    d.card(115,280,690,180,'App + wlproxy',['各自的 Mesa / EGL / GL 工作','virtio-gpu → loopback → rvgpu-proxy'],kind='wlproxy')
-    d.card(115,625,690,150,'傳送端虛擬 GPU',['loopback 在 VM 裡建立 GPU 裝置','裝置請求經 loopback 交給 proxy'],kind='kernel')
-    d.arrow([(460,460),(460,625)],kind='rvgpu',width=4)
-    d.box(945,155,790,710,kind='rvgpu')
-    d.text('Receiver 執行路徑｜VM → 主機 GPU',970,175,740,size=32,bold=True)
-    d.card(995,280,690,180,'VM3 / VM4：處理遠端繪圖與合成',
-           ['RVGPU 的 virglrenderer：把命令轉成 GL',
-            'VM 內 Mesa：交給 QEMU 虛擬 GPU'],kind='rvgpu')
-    d.card(995,625,690,150,'主機上的 QEMU 與 GPU',
-           ['QEMU 的 virglrenderer：處理 VM 的命令',
-            '主機 GPU：更新接收端 VM 的顯示影像'],kind='mesa')
-    d.arrow([(1340,460),(1340,625)],kind='mesa',width=4)
-    d.arrow([(805,700),(900,700),(900,370),(995,370)],kind='rvgpu',width=5)
-    d.text('RVGPU',857.5,330,85,size=20,align='center',color=C['rvgpu'][0])
-    d.text('四個 VM terminal + 兩個接收端視窗，對照繪圖、布局與顯示結果。',105,913,1590,size=29,align='center')
-    return d.save()
-
-
 def qa():
     d=Slide(30,TITLES[30])
     d.text('謝謝大家',120,225,1560,size=76,bold=True,align='center')
@@ -352,9 +305,10 @@ def qa():
     return d.save()
 
 
-PAGE_ORDER = [1,2,3,103,104,101,102,10,virtio_intro.LOGICAL_PAGE,8,9,
-              video_slide.LOGICAL_PAGE,28,12,13,14,109,15,16,17,108,18,19,20,
-              6,21,5,23,22,24,29,30]
+PAGE_ORDER = [1,2,3,103,104,101,virtio_intro.LOGICAL_PAGE,102,10,8,
+              video_slide.LOGICAL_PAGE,demo_architecture.LOGICAL_PAGE,
+              12,13,14,109,15,16,17,108,18,19,20,
+              6,21,5,23,22,24,29,further_reading.LOGICAL_PAGE,30]
 
 
 def build(reuse_existing=False):
@@ -365,7 +319,8 @@ def build(reuse_existing=False):
         configure_pages({logical: page for page, logical in enumerate(PAGE_ORDER, 1)})
         renderers = {108: component_sender.build_wlproxy,
                      109: component_sender.build_proxy,
-                     virtio_intro.LOGICAL_PAGE: virtio_intro.build}
+                     virtio_intro.LOGICAL_PAGE: virtio_intro.build,
+                     further_reading.LOGICAL_PAGE: further_reading.build}
         # Render additions separately so their new filenames cannot overwrite
         # an existing drawing that still needs to move to another page.
         with tempfile.TemporaryDirectory(prefix='ossjp-new-slides-') as temporary:
@@ -381,7 +336,7 @@ def build(reuse_existing=False):
             finally:
                 slide_canvas.OUT = previous_out
             result = reuse_existing_assets(
-                PAGE_ORDER, additions, removals={4,7,25,26,27,105,106})
+                PAGE_ORDER, additions, removals={4,7,25,26,27,28,105,106})
             for asset in staged.iterdir():
                 shutil.copy2(asset, OUT / asset.name)
         print(f'Reused existing assets for {len(result)} slides')
@@ -393,10 +348,10 @@ def build(reuse_existing=False):
     result+=component_core.build()
     result+=component_sender.build()
     result.append(virtio_intro.build())
-    result += [overview(8),deployment(),rendering_display()]
+    result += [overview(8),demo_architecture.build(),rendering_display()]
     for n in range(12,25):
         result.append(import_diagram.build() if n == 17 else overview(n,ACTIVE[n],DETAILS[n]))
-    result += [qemu(),overview(29),qa()]
+    result += [overview(29),further_reading.build(),qa()]
     result.append(video_slide.manifest_entry(PAGE_ORDER.index(video_slide.LOGICAL_PAGE)+1))
     result.sort(key=lambda item:item['page'])
     assert [item['logical_page'] for item in result]==PAGE_ORDER
